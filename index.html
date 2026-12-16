@@ -852,19 +852,23 @@ async function viewNovedades(materia = '') {
   document.title = 'Novedades, Buscador jurídico DAEM Galvarino';
   const cabeza = '<h1>Novedades</h1><p>Los 25 dictámenes más recientes que están guardados. Puedes elegir una materia.</p>';
   pintar('n', `<div class="ancho estado pagina">${cabeza}${cargandoHTML}</div>`);
-  const [r, m] = await Promise.all([
-    sb.rpc('buscar_con_filtros', { q: '', materias: materia ? [materia] : null, orden: 'fecha', lim: 25 }),
-    state.materias ? { data: state.materias } : sb.rpc('materias_frecuentes', { lim: 300 }),
-    cargarResumen(),
-  ]);
+  // El resumen y las materias tardan más: la lista no los espera.
+  const resto = cargarResumen();
+  const r = await sb.rpc('buscar_con_filtros', { q: '', materias: materia ? [materia] : null, orden: 'fecha', lim: 25 });
   if (mio !== turno) return;
   if (r.error) return pintar('n', `<div class="ancho estado pagina">${cabeza}${falla(r.error)}</div>`);
-  if (m.data) state.materias = m.data;
-  const opciones = (state.materias || []).slice(0, 10).map((x) => x.materia);
-  pintar('n', `<div class="ancho estado pagina">${cabeza}${queHay()}
-    <div class="opciones" role="group" aria-label="Materia">${['', ...opciones].map((x) => `<button type="button" class="opcion" data-materia="${esc(x)}" aria-pressed="${x === materia}">${x ? esc(entidades(x)) : 'Todas'}</button>`).join('')}</div>
+  const opciones = () => ['', ...(state.materias || []).slice(0, 10).map((x) => x.materia)]
+    .map((x) => `<button type="button" class="opcion" data-materia="${esc(x)}" aria-pressed="${x === materia}">${x ? esc(entidades(x)) : 'Todas'}</button>`).join('');
+  pintar('n', `<div class="ancho estado pagina">${cabeza}<div id="hay">${queHay()}</div>
+    <div class="opciones" role="group" aria-label="Materia" id="temas">${opciones()}</div>
     ${r.data.length ? `<ol class="lista">${r.data.map((d) => tarjeta(d)).join('')}</ol>` : '<div class="vacio"><p>No hay dictámenes para esa materia.</p></div>'}</div>`);
-  $$('[data-materia]').forEach((b) => (b.onclick = () => { turno++; viewNovedades(b.dataset.materia); }));
+  const enlazar = () => $$('[data-materia]').forEach((b) => (b.onclick = () => { turno++; viewNovedades(b.dataset.materia); }));
+  enlazar();
+  await resto;
+  if (mio !== turno) return;
+  $('#hay').innerHTML = queHay();
+  $('#temas').innerHTML = opciones();
+  enlazar();
 }
 
 function viewAyuda() {
