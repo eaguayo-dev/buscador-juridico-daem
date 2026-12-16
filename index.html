@@ -260,6 +260,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
 .paginas{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0;font-size:14px;font-weight:700}
 
+.trabajando{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:80;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:14px 20px;background:var(--blanco);color:var(--negro);border:1px solid var(--linea);border-radius:12px;box-shadow:0 14px 34px rgba(7,47,55,.28);font-weight:700;pointer-events:none}
+.trabajando[hidden]{display:none}
+.trabajando i{flex:none;width:22px;height:22px;border:3px solid var(--celeste);border-top-color:var(--petroleo);border-radius:50%;animation:girar .8s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.trabajando i{animation-duration:2.4s}}
+
 /* Secciones */
 .hay{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:20px 0 0;padding:16px 18px;background:var(--blanco);border:1px solid var(--linea);border-radius:12px}
 .hay b{display:block;font-family:var(--titulo);font-size:22px;font-weight:600;color:var(--petroleo)}
@@ -793,7 +799,7 @@ async function buscar(desplaz = 0) {
   const f = state.sel, o = (l) => (l.length ? l : null);
   let data, error;
   try {
-    ({ data, error } = await sb.rpc('buscar_con_filtros', { q: consultaCompleta(), anios: o(f.anios), meses: o(f.meses), tipos: o(f.tipos), materias: o(f.materias), ids: await idsMios(), orden: state.orden, lim: state.cantidad, desplaz }));
+    ({ data, error } = await conCarga(desplaz ? 'Cargando la página' : 'Buscando dictámenes', sb.rpc('buscar_con_filtros', { q: consultaCompleta(), anios: o(f.anios), meses: o(f.meses), tipos: o(f.tipos), materias: o(f.materias), ids: await idsMios(), orden: state.orden, lim: state.cantidad, desplaz })));
   } catch (e) { error = e; }
   if (mia !== consulta) return;
   state.cargando = false;
@@ -829,7 +835,7 @@ async function viewDoc(id) {
   const mio = turno;
   document.title = 'Dictamen, Buscador jurídico DAEM Galvarino';
   pintar('b', `<div class="ancho estado"><div class="vacio cargando" aria-label="Cargando dictamen"><span style="width:30%"></span><span></span><span style="width:70%"></span></div></div>`);
-  const { data: d, error } = await sb.from('documentos').select('numero,fecha,estado,descriptores,url_original,texto,texto_sha256,descargado_en,largo_fuente').eq('id', id).maybeSingle();
+  const { data: d, error } = await conCarga('Abriendo el dictamen', sb.from('documentos').select('numero,fecha,estado,descriptores,url_original,texto,texto_sha256,descargado_en,largo_fuente').eq('id', id).maybeSingle());
   if (mio !== turno) return;
   if (error || !d) return pintar('b', `<div class="ancho estado">${volver}<div class="nota" role="alert">${error ? 'No se pudo abrir el dictamen. Detalle: ' + esc(error.message) : 'Ese dictamen no existe o no está disponible para tu cuenta.'}</div></div>`);
   const [rn, rs] = await Promise.all([
@@ -900,7 +906,7 @@ async function viewEstado() {
   document.title = 'Estado del sistema, Buscador jurídico DAEM Galvarino';
   const cabeza = '<h1>Estado del sistema</h1><p>Qué hay en la base y cómo resultaron las últimas descargas. La descarga corre sola cada noche y controla cantidad y huella en cada pasada.</p>';
   pintar('e', `<div class="ancho estado">${cabeza}<div class="panel cargando" style="margin-top:24px" aria-label="Cargando"><span></span><span style="width:60%"></span></div></div>`);
-  const { data: r, error } = await sb.rpc('resumen_estado');
+  const { data: r, error } = await conCarga('Leyendo el estado del sistema', sb.rpc('resumen_estado'));
   if (mio !== turno) return;
   if (error || !r) return pintar('e', `<div class="ancho estado">${cabeza}<div class="nota" role="alert" style="margin-top:24px">No se pudo leer el estado. Detalle: ${esc(error?.message || 'sin datos')}</div></div>`);
   state.resumen = r;
@@ -911,6 +917,28 @@ async function viewEstado() {
     <section class="panel"><h2>Dictámenes por año</h2><ul class="grafico">${porAnio.map((x) => `<li><b>${num(x.n)}</b><i style="height:${(x.n / max) * 78}%"></i><span>${esc(x.anio)}</span></li>`).join('')}</ul></section>
     <section class="panel"><h2>Últimas descargas</h2><div class="tabla" tabindex="0" role="region" aria-label="Últimas descargas"><table><thead><tr><th>Inicio</th><th>Fuente</th><th>Estado</th><th class="num">Esperados</th><th class="num">Guardados</th></tr></thead>
     <tbody>${(r.descargas || []).map((d) => { const [t, c] = est[d.estado] || [d.estado, '']; return `<tr><td>${esc(momento(d.inicio))}</td><td>${esc(FUENTES[d.fuente] || d.fuente)}</td><td><span class="insignia ${c}">${esc(t)}</span></td><td class="num">${d.esperados != null ? num(d.esperados) : 'sin dato'}</td><td class="num">${d.guardados != null ? num(d.guardados) : 'sin dato'}</td></tr>`; }).join('') || '<tr><td colspan="5">Todavía no hay descargas registradas.</td></tr>'}</tbody></table></div></section></div>`);
+}
+
+/* ---------- Aviso de carga ---------- */
+// Al centro y sin bloquear: dice qué se está haciendo mientras se espera a la base.
+const tareas = new Map();
+const cajaCarga = Object.assign(document.createElement('div'), { className: 'trabajando', hidden: true });
+cajaCarga.setAttribute('role', 'status');
+cajaCarga.innerHTML = '<i aria-hidden="true"></i><span></span>';
+document.body.appendChild(cajaCarga);
+let relojCarga, relojLento;
+function pintarCarga() {
+  clearTimeout(relojCarga); clearTimeout(relojLento);
+  const texto = [...tareas.values()].at(-1);
+  if (!texto) { cajaCarga.hidden = true; return; }
+  const poner = (t) => { cajaCarga.lastChild.textContent = t; cajaCarga.hidden = false; };
+  if (cajaCarga.hidden) relojCarga = setTimeout(() => poner(texto), 250); else poner(texto);
+  relojLento = setTimeout(() => poner(`${texto}. Sigue trabajando, espera un momento`), 4000);
+}
+async function conCarga(texto, espera) {
+  const clave = Symbol();
+  tareas.set(clave, texto); pintarCarga();
+  try { return await espera; } finally { tareas.delete(clave); pintarCarga(); }
 }
 
 /* ---------- Secciones ---------- */
@@ -927,7 +955,7 @@ async function viewMios(filtro = 'todos') {
   document.title = 'Mis dictámenes, Buscador jurídico DAEM Galvarino';
   const cabeza = '<h1>Mis dictámenes</h1><p>Los que sigues, los que tienen una nota tuya y los que marcaste. Las notas se escriben dentro de cada dictamen.</p>';
   pintar('m', `<div class="ancho estado pagina">${cabeza}${cargandoHTML}</div>`);
-  const [s, n] = await Promise.all([sb.from('seguimientos').select('documento_id'), sb.from('notas').select('documento_id,texto')]);
+  const [s, n] = await conCarga('Cargando tus dictámenes', Promise.all([sb.from('seguimientos').select('documento_id'), sb.from('notas').select('documento_id,texto')]));
   if (mio !== turno) return;
   if (s.error || n.error) return pintar('m', `<div class="ancho estado pagina">${cabeza}${falla(s.error || n.error)}</div>`);
   const sigo = new Set(s.data.map((x) => x.documento_id));
@@ -964,7 +992,7 @@ async function viewNovedades(materia = '') {
   pintar('n', `<div class="ancho estado pagina">${cabeza}${cargandoHTML}</div>`);
   // El resumen y las materias tardan más: la lista no los espera.
   const resto = cargarResumen();
-  const r = await sb.rpc('buscar_con_filtros', { q: '', materias: materia ? [materia] : null, orden: 'fecha', lim: state.cantidad });
+  const r = await conCarga('Cargando novedades', sb.rpc('buscar_con_filtros', { q: '', materias: materia ? [materia] : null, orden: 'fecha', lim: state.cantidad }));
   if (mio !== turno) return;
   if (r.error) return pintar('n', `<div class="ancho estado pagina">${cabeza}${falla(r.error)}</div>`);
   const opciones = () => ['', ...(state.materias || []).slice(0, 10).map((x) => x.materia)]
@@ -1020,7 +1048,7 @@ async function iniciar(session) {
   if (!session) cerrarSesion();
   state.session = session;
   // El servidor decide quién ve el estado del sistema; aquí solo se muestra u oculta el menú.
-  if (session) { avisoAcceso = null; state.revisor = (await sb.rpc('es_revisor')).data === true; await cargarMarcas(); }
+  if (session) { avisoAcceso = null; state.revisor = (await sb.rpc('es_revisor')).data === true; await conCarga('Entrando', cargarMarcas()); }
   route();
 }
 window.addEventListener('hashchange', () => { if (state.session) route(); });
