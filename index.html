@@ -371,7 +371,7 @@ const num = (n) => Number(n ?? 0).toLocaleString('es-CL');
 const fcorta = (d) => (d ? d.slice(0, 10).split('-').reverse().join('-') : 'sin fecha');
 const flarga = (d) => { if (!d) return 'Sin fecha'; const [a, m, dia] = d.split('-').map(Number); return `${dia} de ${MESES[m - 1]} de ${a}`; };
 const momento = (d) => (d ? new Date(d).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin dato');
-const insigniaEstado = (e) => (e ? `<span class="insignia">${esc(e)}</span>` : '<span class="insignia aviso">Estado por cargar</span>');
+const insigniaEstado = (e) => (e ? `<span class="insignia">${esc(e)}</span>` : '<span class="insignia aviso">Vigencia sin revisar</span>');
 const icono = (p, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const I = { guardado: '<path d="M6 4h12v17l-6-4-6 4z"/>', campana: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', estado: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>', ayuda: '<circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4.2"/><path d="M12 17.6h.01"/>', lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', atras: '<path d="m15 6-6 6 6 6"/>', cerrar: '<path d="M6 6l12 12M18 6 6 18"/>', fuera: '<path d="M8 16 17 7M9 7h8v8"/>' };
 const logo = (ancho) => `<img src="logo.png" width="${ancho}" height="${Math.round(ancho * 128 / 380)}" alt="DAEM Galvarino, Departamento de Educación Municipal">`;
