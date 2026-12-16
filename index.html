@@ -598,7 +598,7 @@ function sugerir(texto) {
     const { data } = await sb.rpc('sugerir_dictamenes', { t: limpio, lim: cuantos + 1 });
     const sd = $('#sd', caja);
     if (n !== vistaActual || !data || !sd) return;
-    sd.innerHTML = data.length ? `<h2>Dictámenes</h2><ul>${data.slice(0, cuantos).map((d) => `<li><a href="#/doc/${esc(d.id)}"><b>${esc(d.numero)}</b><span>${esc(entidades(d.descriptores || ''))}</span></a></li>`).join('')}</ul>${data.length > cuantos && cuantos < 50 ? '<button type="button" class="mas" data-mas="d">Ver más dictámenes</button>' : ''}` : '';
+    sd.innerHTML = data.length ? `<h2>Dictámenes</h2><ul>${data.slice(0, cuantos).map((d) => `<li><a href="#/doc/${esc(d.id)}"><b>${esc(d.numero)}</b><span>${esc(entidades(d.descriptores || ''))}</span></a></li>`).join('')}</ul>${data.length > cuantos && cuantos < 50 ? '<button type="button" class="mas" data-mas="d">Ver más dictámenes</button>' : ''}` : halladas.length ? '' : '<h2>Sin coincidencias. Presiona Buscar para revisar el texto completo.</h2>';
   };
   relojVista = setTimeout(pedirDictamenes, 200);
   caja.onclick = (e) => {
