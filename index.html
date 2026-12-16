@@ -60,6 +60,17 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .inicial{width:34px;height:34px;flex:none;border-radius:8px;background:var(--celeste);color:var(--petroleo);display:grid;place-items:center;font-family:var(--titulo);font-weight:700;font-size:13px}
 .correo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+.menu a{position:relative;justify-content:center;min-width:52px}
+.menu a span{display:none}
+/* El nombre aparece de inmediato al pasar el puntero o al enfocar con el teclado. */
+@media(min-width:921px){
+  .menu a:hover::after,.menu a:focus-visible::after{content:attr(data-nombre);position:absolute;top:calc(100% - 8px);left:50%;transform:translateX(-50%);z-index:20;white-space:nowrap;padding:6px 10px;border-radius:6px;background:var(--negro);color:var(--blanco);font-size:13px;font-weight:500}
+}
+@media(max-width:920px){
+  .menu a{flex:1;flex-direction:column;gap:2px;padding:6px 4px;font-size:11px;line-height:1.2;text-align:center;white-space:normal}
+  .menu a span{display:block}
+}
+
 /* Acceso */
 .acceso{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
 .portada{background:var(--petroleo);color:var(--blanco);padding:64px 64px 0;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
@@ -241,7 +252,6 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .recientes .lista>li{padding:14px 18px}
 
 /* Secciones */
-.menu a.solo-icono{padding:0 12px}
 .hay{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:20px 0 0;padding:16px 18px;background:var(--blanco);border:1px solid var(--linea);border-radius:12px}
 .hay b{display:block;font-family:var(--titulo);font-size:22px;font-weight:600;color:var(--petroleo)}
 .hay span{font-size:13.5px}
@@ -356,7 +366,7 @@ const flarga = (d) => { if (!d) return 'Sin fecha'; const [a, m, dia] = d.split(
 const momento = (d) => (d ? new Date(d).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin dato');
 const insigniaEstado = (e) => (e ? `<span class="insignia">${esc(e)}</span>` : '<span class="insignia aviso">Estado por cargar</span>');
 const icono = (p, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const I = { ayuda: '<circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4.2"/><path d="M12 17.6h.01"/>', lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', atras: '<path d="m15 6-6 6 6 6"/>', cerrar: '<path d="M6 6l12 12M18 6 6 18"/>', fuera: '<path d="M8 16 17 7M9 7h8v8"/>' };
+const I = { guardado: '<path d="M6 4h12v17l-6-4-6 4z"/>', campana: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', estado: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>', ayuda: '<circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4.2"/><path d="M12 17.6h.01"/>', lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', atras: '<path d="m15 6-6 6 6 6"/>', cerrar: '<path d="M6 6l12 12M18 6 6 18"/>', fuera: '<path d="M8 16 17 7M9 7h8v8"/>' };
 const logo = (ancho) => `<img src="logo.png" width="${ancho}" height="${Math.round(ancho * 128 / 380)}" alt="DAEM Galvarino, Departamento de Educación Municipal">`;
 
 let relojAviso;
@@ -399,9 +409,9 @@ let consulta = 0; // descarta respuestas de una búsqueda anterior
 
 function barra(activa) {
   const e = state.session?.user?.email || '';
-  const item = (h, t, k) => `<a href="${h}" ${activa === k ? 'aria-current="page"' : ''}>${t}</a>`;
-  return `<header class="barra"><div class="ancho"><a class="marca" href="#/buscar">${logo(150)}<span>Buscador jurídico</span></a>
-    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b')}${item('#/mios', 'Mis dictámenes', 'm')}${item('#/novedades', 'Novedades', 'n')}<a href="#/ayuda" class="solo-icono" title="Ayuda" aria-label="Ayuda" ${activa === 'a' ? 'aria-current="page"' : ''}>${icono(I.ayuda, 22)}</a>${state.revisor ? item('#/estado', 'Estado del sistema', 'e') : ''}</nav>
+  const item = (h, t, k, p) => `<a href="${h}" data-nombre="${t}" aria-label="${t}" ${activa === k ? 'aria-current="page"' : ''}>${icono(p, 22)}<span aria-hidden="true">${t}</span></a>`;
+  return `<header class="barra"><div class="ancho"><div class="marca">${logo(150)}<span>Buscador jurídico</span></div>
+    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Mis dictámenes', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/ayuda', 'Ayuda', 'a', I.ayuda)}${state.revisor ? item('#/estado', 'Estado del sistema', 'e', I.estado) : ''}</nav>
     <div class="cuenta"><span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
 }
 function pintar(activa, cuerpo) {
