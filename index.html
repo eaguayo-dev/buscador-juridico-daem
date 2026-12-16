@@ -242,16 +242,17 @@ th{font-size:13.5px;border-bottom:2px solid var(--linea)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
 /* Sugerencias y vistos */
-.sugerencias{margin-top:10px;font-size:14px}
-.sugerencias .temas{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.sugerencias .vista{list-style:none;margin:8px 0 0;padding:0;background:var(--blanco);border-radius:8px;overflow:hidden}
-.sugerencias .vista:empty,.sugerencias .temas:empty{display:none}
-.sugerencias .vista a{display:flex;gap:10px;padding:8px 12px;color:var(--negro);text-decoration:none}
-.sugerencias .vista a:hover,.sugerencias .vista a:focus-visible{background:var(--celeste-2)}
-.sugerencias .vista b{white-space:nowrap;color:var(--petroleo)}
-.sugerencias .vista span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.sugerencias button{min-height:32px;padding:0 11px;border:1px solid var(--celeste);border-radius:6px;background:none;color:var(--blanco);font-size:14px}
-.sugerencias button:hover{background:var(--petroleo-2)}
+#zonabusqueda{position:relative}
+.sugerencias{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;max-height:min(60vh,460px);overflow:auto;background:var(--blanco);color:var(--negro);border:1px solid var(--linea);border-radius:12px;box-shadow:0 14px 34px rgba(7,47,55,.28);font-size:14px}
+.sugerencias[hidden],.sugerencias #sm:empty,.sugerencias #sd:empty{display:none}
+.sugerencias h2{margin:0;padding:10px 14px 4px;font-size:13px;color:var(--petroleo)}
+.sugerencias ul{list-style:none;margin:0;padding:0}
+.sugerencias li button,.sugerencias li a{display:flex;gap:12px;align-items:center;width:100%;min-height:38px;padding:7px 14px;border:0;background:none;color:var(--negro);font:inherit;text-align:left;text-decoration:none}
+.sugerencias li button:hover,.sugerencias li button:focus-visible,.sugerencias li a:hover,.sugerencias li a:focus-visible{background:var(--celeste-2)}
+.sugerencias li button span{flex:1;min-width:0}
+.sugerencias li a b{white-space:nowrap;color:var(--petroleo)}
+.sugerencias li a span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sugerencias .mas{display:block;width:100%;padding:9px 14px;border:0;border-top:1px solid var(--linea);background:none;color:var(--petroleo);font:inherit;font-weight:700;text-align:left}
 .recientes{margin-bottom:20px}
 .recientes h3{font-size:16px;margin:0 0 8px}
 .recientes .lista+h3{margin-top:20px}
@@ -558,41 +559,71 @@ async function cargarParecidos() {
   state.parecidos = { materia, lista: data.filter((d) => !ya.has(d.id)).slice(0, 3) };
   if (ruta === 'buscar' && !state.buscado) refrescarResultados();
 }
-// Desde la primera letra: materias al instante y dictámenes cuyo tema empieza así.
+// Lista flotante desde la primera letra: materias con más dictámenes primero, y "Ver más".
 // Buscar por comienzo de palabra en el texto completo supera el tiempo límite de la base.
-let relojVista, vistaActual = 0;
+let relojVista, vistaActual = 0, todasMaterias = null, pidiendoMaterias = false;
+const llano = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+async function cargarTodasMaterias() {
+  if (todasMaterias || pidiendoMaterias) return;
+  pidiendoMaterias = true;
+  const { data } = await sb.rpc('materias_todas');
+  pidiendoMaterias = false;
+  if (!data) return;
+  todasMaterias = data.map(([materia, n]) => ({ materia, n, busca: ' ' + llano(entidades(materia)) }));
+  const q = $('#q'); if (q && document.activeElement === q) sugerir(q.value);
+}
+function cerrarSugerencias() { const c = $('#sug'); if (c) c.hidden = true; }
 function sugerir(texto) {
   const caja = $('#sug'); if (!caja) return;
-  const llano = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const t = llano(texto.trim());
   const n = ++vistaActual;
   clearTimeout(relojVista);
-  const lista = !t ? [] : (state.materias || []).filter((m) => (' ' + llano(m.materia)).includes(' ' + t)).slice(0, 6);
-  caja.innerHTML = `<div class="temas">${lista.length ? `<span>Materias:</span>${lista.map((m) => `<button type="button" data-sugerida="${esc(m.materia)}">${esc(entidades(m.materia))}</button>`).join('')}` : ''}</div><ul class="vista"></ul>`;
-  $$('[data-sugerida]', caja).forEach((b) => (b.onclick = () => {
+  if (!t) { caja.hidden = true; caja.innerHTML = ''; return; }
+  caja.hidden = false;
+  caja.scrollTop = 0;
+  // Mientras llega la lista completa se usan las más frecuentes, ya cargadas.
+  const base = todasMaterias || (state.materias || []).map((m) => ({ ...m, busca: ' ' + llano(entidades(m.materia)) }));
+  const halladas = base.filter((m) => m.busca.includes(' ' + t));
+  caja.innerHTML = '<div id="sm"></div><div id="sd"></div>';
+  let ver = 5;
+  const pintarMaterias = () => {
+    const sm = $('#sm', caja); if (!sm) return;
+    sm.innerHTML = halladas.length ? `<h2>Materias (${num(halladas.length)})</h2><ul>${halladas.slice(0, ver).map((m) => `<li><button type="button" data-sugerida="${esc(m.materia)}"><span>${esc(entidades(m.materia))}</span><small>${num(m.n)}</small></button></li>`).join('')}</ul>${halladas.length > ver ? '<button type="button" class="mas" data-mas="m">Ver más materias</button>' : ''}` : '';
+  };
+  pintarMaterias();
+  const limpio = texto.trim().replace(/["\\*%(),]/g, '');
+  let cuantos = 5;
+  const pedirDictamenes = async () => {
+    if (!limpio) return;
+    const { data } = await sb.from('documentos').select('id,numero,descriptores')
+      .or(`descriptores.ilike."${limpio}*",descriptores.ilike."* ${limpio}*"`)
+      .order('fecha', { ascending: false }).limit(cuantos + 1);
+    const sd = $('#sd', caja);
+    if (n !== vistaActual || !data || !sd) return;
+    sd.innerHTML = data.length ? `<h2>Dictámenes</h2><ul>${data.slice(0, cuantos).map((d) => `<li><a href="#/doc/${esc(d.id)}"><b>${esc(d.numero)}</b><span>${esc(entidades(d.descriptores || ''))}</span></a></li>`).join('')}</ul>${data.length > cuantos && cuantos < 50 ? '<button type="button" class="mas" data-mas="d">Ver más dictámenes</button>' : ''}` : '';
+  };
+  relojVista = setTimeout(pedirDictamenes, 200);
+  caja.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.mas === 'm') { ver += 10; return pintarMaterias(); }
+    if (b.dataset.mas === 'd') { cuantos += 10; return pedirDictamenes(); }
     clearTimeout(relojBusqueda);
     if (!state.sel.materias.includes(b.dataset.sugerida)) state.sel.materias.push(b.dataset.sugerida);
     state.q = ''; $('#q').value = ''; sugerir('');
     cambiarFiltro();
-  }));
-  const limpio = texto.trim().replace(/["\\*%(),]/g, '');
-  if (!limpio) return;
-  relojVista = setTimeout(async () => {
-    const { data } = await sb.from('documentos').select('id,numero,fecha,descriptores')
-      .or(`descriptores.ilike."${limpio}*",descriptores.ilike."* ${limpio}*"`)
-      .order('fecha', { ascending: false }).limit(4);
-    const ul = $('#sug .vista');
-    if (n !== vistaActual || !data || !ul) return;
-    ul.innerHTML = data.map((d) => `<li><a href="#/doc/${esc(d.id)}"><b>${esc(d.numero)}</b><span>${esc(entidades(d.descriptores || ''))}</span></a></li>`).join('');
-  }, 200);
+  };
 }
+// La lista se cierra con Escape o al presionar fuera de la búsqueda.
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#zonabusqueda')) cerrarSugerencias(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarSugerencias(); });
 let relojBusqueda;
 function viewBuscar() {
   document.title = 'Buscar, Buscador jurídico DAEM Galvarino';
   const orden = (v, t) => `<button type="button" data-orden="${v}" aria-pressed="${state.orden === v}">${t}</button>`;
   pintar('b', `<div class="consulta oscuro"><div class="ancho"><h1>¿Qué necesitas resolver?</h1>
+    <div id="zonabusqueda">
     <form class="buscador" id="sf" role="search">${icono(I.lupa, 22)}<label for="q" class="oculto">Consulta</label><input id="q" value="${esc(state.q)}" placeholder="Ej.: descuento de remuneraciones por atrasos" autocomplete="off" enterkeyhint="search"><button class="btn" type="submit">Buscar</button></form>
-    <div class="sugerencias" id="sug" aria-label="Sugerencias mientras escribes"></div>
+    <div class="sugerencias" id="sug" aria-label="Sugerencias mientras escribes" hidden></div></div>
     <p class="ayuda">Usa comillas para una frase exacta y un guion delante de una palabra para excluirla.</p></div></div>
     <div class="ancho cuerpo"><aside class="lateral" aria-label="Filtros">
       <div id="marcados">${marcadosHTML()}</div>
@@ -601,7 +632,8 @@ function viewBuscar() {
     <section class="resultados" aria-labelledby="cnt"><div class="encabezado"><h2 id="cnt" aria-live="polite">${titulo()}</h2><div class="controles"><div class="cantidad"><span id="cm">Mostrar</span><div class="segmento" role="group" aria-labelledby="cm">${CANTIDADES.map((n) => `<button type="button" data-cantidad="${n}" aria-pressed="${state.cantidad === n}">${n}</button>`).join('')}</div></div><div class="segmento" role="group" aria-label="Ordenar">${orden('relevancia', 'Relevancia')}${orden('fecha', 'Más recientes')}</div></div></div>
     <div id="lst">${resultadosHTML()}</div></section></div>`);
 
-  $('#sf').onsubmit = (e) => { e.preventDefault(); clearTimeout(relojBusqueda); lanzar($('#q').value); };
+  $('#q').onfocus = (e) => { cargarTodasMaterias(); if (e.target.value) sugerir(e.target.value); };
+  $('#sf').onsubmit = (e) => { e.preventDefault(); vistaActual++; clearTimeout(relojVista); cerrarSugerencias(); clearTimeout(relojBusqueda); lanzar($('#q').value); };
   // Busca solo, tras una pausa corta al escribir.
   $('#q').oninput = (e) => {
     const texto = e.target.value;
@@ -627,6 +659,7 @@ function viewBuscar() {
   enlazarFiltros(); enlazarLista(); enlazarMarcados();
   cargarResumen();
   cargarParecidos();
+  cargarTodasMaterias();
 }
 function lanzar(q) {
   state.q = q.trim();
