@@ -436,7 +436,8 @@ async function copiar(texto, listo) {
 /* ---------- Estado de la interfaz ---------- */
 const leerMarcas = () => { try { return JSON.parse(localStorage.getItem('marcas')) || []; } catch { return []; } };
 const leerCantidad = () => { const n = Number(localStorage.getItem('cantidad')); return CANTIDADES.includes(n) ? n : 25; };
-const inicial = () => ({ q: '', cantidad: leerCantidad(), sel: { anios: [], modo: 'sueltos', ancla: null, meses: [], tipos: [], materias: [], mios: [], frase: '', sin: '' }, filtroMateria: '', abiertos: false, orden: 'relevancia', desplaz: 0, res: [], total: 0, buscado: false, cargando: false, error: '' });
+const nivel = (n) => (n >= 70 ? 'alta' : n >= 40 ? 'media' : 'baja');
+const inicial = () => ({ q: '', verNivel: localStorage.getItem('coincidencia') === 'nivel', cantidad: leerCantidad(), sel: { anios: [], modo: 'sueltos', ancla: null, meses: [], tipos: [], materias: [], mios: [], frase: '', sin: '' }, filtroMateria: '', abiertos: false, orden: 'relevancia', desplaz: 0, res: [], total: 0, buscado: false, cargando: false, error: '' });
 const state = { session: null, revisor: false, resumen: null, materias: null, marks: [], scroll: 0, ...inicial() };
 const claveVistos = () => 'vistos:' + (state.session?.user?.id || '');
 const leerVistos = () => { try { return JSON.parse(localStorage.getItem(claveVistos())) || []; } catch { return []; } };
@@ -572,7 +573,7 @@ function fila(r) {
   return `<li><div class="fecha">${r.fecha ? `<b>${Number(d)} ${MESES[m - 1].slice(0, 3)}</b><span>${a}</span>` : '<span>Sin fecha</span>'}</div>
     <article><div class="fila"><h3><a href="#/doc/${esc(r.id)}">Dictamen ${esc(r.numero)}</a></h3><span class="insignia fuente">${esc(FUENTES[r.fuente] || r.fuente)}</span>${insigniaEstado(r.estado)}</div>
     <p class="extracto">${extracto(r.coincidencia == null ? legible(String(r.extracto ?? '').replace(/<[^>]*$/, '')) : r.extracto)}</p>${r.descriptores ? `<p class="materias">${esc(entidades(r.descriptores))}</p>` : ''}
-    <div class="pie">${r.coincidencia == null ? '<span></span>' : `<div class="medida"><span>Coincidencia ${esc(r.coincidencia)}%</span><i aria-hidden="true"><u style="width:${Math.min(100, Number(r.coincidencia) || 0)}%"></u></i></div>`}
+    <div class="pie">${r.coincidencia == null ? '<span></span>' : `<div class="medida"><span>Coincidencia ${state.verNivel ? nivel(Number(r.coincidencia)) : esc(r.coincidencia) + '%'}</span><i aria-hidden="true"><u style="width:${Math.min(100, Number(r.coincidencia) || 0)}%"></u></i></div>`}
     <button class="btn chico ${marcado ? '' : 'sec'}" data-marcar="${esc(r.id)}" aria-pressed="${marcado}">${marcado ? 'Marcado' : 'Marcar'}<span class="oculto"> dictamen ${esc(r.numero)}</span></button></div></article></li>`;
 }
 function activosHTML() {
@@ -694,7 +695,7 @@ function viewBuscar() {
       <div id="marcados">${marcadosHTML()}</div>
       <div id="panel" style="display:contents">${panelHTML()}</div>
     </aside>
-    <section class="resultados" aria-labelledby="cnt"><div class="encabezado"><h2 id="cnt" aria-live="polite">${titulo()}</h2><div class="controles"><div class="cantidad"><span id="cm">Mostrar</span><div class="segmento" role="group" aria-labelledby="cm">${CANTIDADES.map((n) => `<button type="button" data-cantidad="${n}" aria-pressed="${state.cantidad === n}">${n}</button>`).join('')}</div></div><div class="segmento" role="group" aria-label="Ordenar">${orden('relevancia', 'Relevancia')}${orden('fecha', 'Más recientes')}</div></div></div>
+    <section class="resultados" aria-labelledby="cnt"><div class="encabezado"><h2 id="cnt" aria-live="polite">${titulo()}</h2><div class="controles"><div class="cantidad"><span id="cv">Coincidencia</span><div class="segmento" role="group" aria-labelledby="cv"><button type="button" data-ver-como="numero" aria-pressed="${!state.verNivel}">Porcentaje</button><button type="button" data-ver-como="nivel" aria-pressed="${state.verNivel}">Nivel</button></div></div><div class="cantidad"><span id="cm">Mostrar</span><div class="segmento" role="group" aria-labelledby="cm">${CANTIDADES.map((n) => `<button type="button" data-cantidad="${n}" aria-pressed="${state.cantidad === n}">${n}</button>`).join('')}</div></div><div class="segmento" role="group" aria-label="Ordenar">${orden('relevancia', 'Relevancia')}${orden('fecha', 'Más recientes')}</div></div></div>
     <div id="lst">${resultadosHTML()}</div></section></div>`);
 
   $('#q').onfocus = (e) => { cargarTodasMaterias(); if (e.target.value) sugerir(e.target.value); };
@@ -714,6 +715,12 @@ function viewBuscar() {
     state.orden = b.dataset.orden;
     $$('[data-orden]').forEach((x) => x.setAttribute('aria-pressed', x === b));
     if (state.q || cuantos()) buscar(0);
+  }));
+  $$('[data-ver-como]').forEach((b) => (b.onclick = () => {
+    state.verNivel = b.dataset.verComo === 'nivel';
+    localStorage.setItem('coincidencia', b.dataset.verComo);
+    $$('[data-ver-como]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    refrescarResultados();
   }));
   $$('[data-cantidad]').forEach((b) => (b.onclick = () => {
     state.cantidad = Number(b.dataset.cantidad);
@@ -1096,7 +1103,7 @@ function viewAyuda() {
   document.title = 'Ayuda, Buscador jurídico DAEM Galvarino';
   pintar('a', `<div class="ancho estado pagina ayuda-texto"><h1>Ayuda</h1>
     <h2>Cómo buscar</h2><ul><li>Escribe el problema con tus palabras. Todas deben aparecer en el dictamen.</li><li>Usa comillas para una frase exacta, por ejemplo "feriado legal".</li><li>Pon un guion delante de una palabra para excluirla.</li><li>Combina la búsqueda con los filtros de materia, año, mes y tipo de número.</li></ul>
-    <h2>Qué es la coincidencia</h2><p>Indica qué tanto se parece el dictamen a lo que escribiste, comparado solo por las palabras. No dice si el dictamen resuelve tu caso ni si sigue vigente.</p>
+    <h2>Qué es la coincidencia</h2><p>Indica qué tanto se parece el dictamen a lo que escribiste, comparado solo por las palabras. Puedes verla como porcentaje o como nivel: alta desde 70, media desde 40 y baja bajo eso. No dice si el dictamen resuelve tu caso ni si sigue vigente.</p>
     <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Seguir. Todo queda en Mis dictámenes. Todo queda en tu cuenta: lo encuentras desde cualquier computador.</p>
     <h2>Qué contiene</h2><p>Todos los dictámenes generales y municipales de la Contraloría General de la República desde 2016, de cualquier tema y no solo de educación. Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
 }
