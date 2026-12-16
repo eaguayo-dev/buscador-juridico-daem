@@ -4,270 +4,643 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B4A55">
 <title>Buscador jurídico, DAEM Galvarino</title>
+<link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
 <style>
-:root{--p:#0B4A55;--p2:#0E5A66;--cel:#CFE8EF;--pale:#F2F8FA;--line:#C9DEE4;--ink:#111111;--sand:#FBE8C4;--ok:#DCEFE3}
+:root{
+  --petroleo:#0B4A55; --petroleo-2:#0E5A66; --celeste:#CFE8EF; --celeste-2:#E3F1F5; --fondo:#F2F8FA;
+  --linea:#C9DEE4; --borde:#5F8C97; --negro:#000; --blanco:#fff; --ambar:#F8E9B8; --ambar-borde:#8A6A0A; --verde:#D6ECDD;
+  --titulo:'Sora',system-ui,sans-serif; --texto:'DM Sans',system-ui,sans-serif;
+}
 *{box-sizing:border-box}
-body{margin:0;font-family:'DM Sans',sans-serif;color:var(--ink);background:var(--pale);font-size:16px;line-height:1.5}
-h1,h2,h3{font-family:'Sora',sans-serif;margin:0;font-weight:600}
-a{color:var(--p2)}
-mark{background:var(--cel);color:var(--ink);padding:0 3px;border-radius:3px}
-button{font-family:inherit;cursor:pointer}
-.top{background:#fff;border-bottom:1px solid var(--line);padding:10px 36px;display:flex;flex-wrap:wrap;align-items:center;gap:22px}
-.logo{width:170px;height:58px;display:flex;align-items:center;flex:none}
-.logo img{width:170px;height:auto}
-.sep{width:1px;height:30px;background:var(--line)}
-.brand{font-family:'Sora',sans-serif;font-weight:600;font-size:17px}
-nav{display:flex;gap:4px;flex:1 1 auto;flex-wrap:wrap}
-nav a{padding:9px 16px;border-radius:6px;text-decoration:none;color:var(--ink);font-weight:500;font-size:15px}
-nav a.on{background:var(--cel);font-weight:700}
-.user{display:flex;align-items:center;gap:10px;font-size:14px}
-.av{width:34px;height:34px;border-radius:50%;background:var(--p2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
-.link{background:none;border:0;color:var(--p2);font-weight:700;font-size:14px;padding:6px 8px;text-decoration:underline}
-.hero{background:var(--p);color:#fff;padding:36px 36px 30px;display:flex;flex-direction:column;gap:14px}
-.hero h1{font-size:32px}
-.sform{display:flex;flex-wrap:wrap;gap:10px;max-width:1100px}
-.sform input{flex:1 1 520px;min-width:0;height:58px;padding:0 22px;font:inherit;font-size:18px;border:0;border-radius:12px}
-.btn{height:48px;padding:0 24px;border:0;border-radius:10px;background:var(--p2);color:#fff;font-weight:700;font-size:15px}
-.btn.big{height:58px;background:var(--cel);color:var(--p);font-size:17px;padding:0 34px;border-radius:12px}
-.btn.alt{background:#fff;color:var(--ink);border:1px solid #7FA9B3}
-.btn.sm{height:40px;padding:0 16px;font-size:14px;border-radius:8px}
-.btn:disabled{opacity:.5;cursor:default}
-.tabs{display:flex;flex-wrap:wrap;gap:8px}
-.tab{padding:8px 14px;border-radius:6px;font-size:14px;font-weight:700;background:rgba(255,255,255,.12);color:#fff;border:0}
-.tab.on{background:var(--cel);color:var(--p)}
-.wrap{display:flex;flex-wrap:wrap;gap:28px;padding:28px 36px 60px;align-items:flex-start}
-aside.f{flex:0 0 260px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:22px}
-.fg{display:flex;flex-direction:column;gap:10px}
-.fg b{font-size:15px}
-.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
-.chk input{appearance:none;width:20px;height:20px;border:1.5px solid #7FA9B3;border-radius:5px;margin:0;flex:none;display:grid;place-content:center;background:#fff}
-.chk input:checked{background:var(--p2);border-color:var(--p2)}
-.chk input:checked::after{content:'';width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-2px}
-.chk input:disabled{opacity:.45}
-.sel{appearance:none;height:42px;padding:0 34px 0 12px;font:inherit;font-size:15px;border:1px solid #7FA9B3;border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230B4A55' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--ink)}
-.yrs{display:flex;align-items:center;gap:8px}
-section.res{flex:1 1 600px;min-width:0;display:flex;flex-direction:column;gap:14px}
-.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.chip{padding:8px 14px;border-radius:6px;font-size:14px;font-weight:700;background:#fff;border:1px solid var(--line);color:var(--ink)}
-.chip.on{background:var(--p2);color:#fff;border-color:var(--p2)}
-.marks{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--cel);border-radius:12px;padding:12px 16px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;display:flex;flex-wrap:wrap;overflow:hidden}
-.yr{flex:0 0 108px;background:#E3F1F5;padding:18px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.yr b{font-family:'Sora',sans-serif;font-size:28px;color:var(--p)}
-.yr span{font-size:13px;font-weight:500}
-.cb{flex:1 1 380px;min-width:0;padding:18px 24px;display:flex;flex-direction:column;gap:9px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.badge{border-radius:5px;padding:4px 10px;font-size:12px;font-weight:700;color:#fff;background:var(--p)}
-.tag{border-radius:5px;padding:4px 10px;font-size:12px;font-weight:700;background:#E3F1F5}
-.tag.warn{background:var(--sand)}.tag.ok{background:var(--ok)}
-.ttl{font-family:'Sora',sans-serif;font-size:19px;font-weight:600;text-decoration:none;color:var(--p)}
-.sn{margin:0;font-size:15px;line-height:1.6}
-.small{font-size:14px}
-.meter{display:flex;align-items:center;gap:10px;flex:1 1 200px}.meter i{flex:1;height:8px;background:#E3F1F5;border-radius:3px;overflow:hidden;display:block}.meter u{display:block;height:100%;background:var(--p2)}
-.empty{background:#fff;border:1px dashed #7FA9B3;border-radius:14px;padding:30px;text-align:center}
-.pane{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:12px}
-.pane h2{font-size:19px}
-.kv{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-bottom:1px solid #E3F1F5}
-.kv b{font-size:13px}.kv span{font-size:14px;word-break:break-all}
-.texto{white-space:pre-wrap;font-size:16px;line-height:1.75;margin:0;font-family:'DM Sans',sans-serif}
-textarea{width:100%;padding:12px;font:inherit;font-size:15px;border:1px solid #7FA9B3;border-radius:10px;resize:vertical;color:var(--ink)}
-.login{min-height:100vh;display:flex;flex-wrap:wrap}
-.lp{position:relative;overflow:hidden;flex:1 1 520px;background:var(--p);color:#fff;padding:48px 60px;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
-.lp::after{content:'';position:absolute;right:-120px;bottom:-120px;width:520px;height:520px;border-radius:50%;border:1px solid rgba(255,255,255,.16);box-shadow:0 0 0 90px rgba(255,255,255,.03),0 0 0 180px rgba(255,255,255,.03)}
-.lp>*{position:relative;z-index:1}
-.lw{align-self:flex-start;background:#fff;border-radius:14px;padding:6px 14px}
-.lp h1{font-size:46px;line-height:1.1}
-.rp{flex:1 1 440px;display:flex;align-items:center;justify-content:center;padding:40px}
-.lc{width:100%;max-width:430px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:36px;display:flex;flex-direction:column;gap:20px;box-shadow:0 14px 40px rgba(11,74,85,.10)}
-.lc input[type=email]{height:50px;padding:0 16px;font:inherit;font-size:16px;border:1px solid #7FA9B3;border-radius:10px;color:var(--ink)}
-.msg{font-size:14px;line-height:1.5;padding:10px 12px;border-radius:8px;background:var(--sand)}
-.msg.ok{background:var(--ok)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:30px;overflow:auto;z-index:20}
-.mbox{background:#fff;border-radius:16px;width:100%;max-width:1200px;padding:26px;display:flex;flex-direction:column;gap:16px}
-.cols{display:flex;flex-wrap:wrap;gap:20px}.cols>div{flex:1 1 420px;min-width:0;max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:16px}
-.kpi{flex:1 1 200px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 22px;display:flex;flex-direction:column;gap:4px}
-.kpi b{font-family:'Sora',sans-serif;font-size:30px;color:var(--p)}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #E3F1F5}
-.bars{display:flex;flex-direction:column;gap:8px}.br{display:flex;align-items:center;gap:12px;font-size:14px}.br span:first-child{width:44px;font-weight:700}.br i{flex:1;height:14px;background:#E3F1F5;border-radius:3px;overflow:hidden;display:block}.br u{display:block;height:100%;background:var(--p2)}
-.two{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
-@media(max-width:700px){.top,.wrap,.hero{padding-left:16px;padding-right:16px}.lp{padding:30px 22px}.lp h1{font-size:34px}}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--texto);color:var(--negro);background:var(--fondo);font-size:16px;line-height:1.55}
+h1,h2,h3{font-family:var(--titulo);font-weight:600;margin:0;letter-spacing:-.015em;line-height:1.2}
+p{margin:0}
+a{color:var(--petroleo-2);text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+svg{flex:none}
+mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:2px;box-shadow:inset 0 -2px 0 var(--petroleo-2)}
+:focus-visible{outline:3px solid var(--petroleo-2);outline-offset:2px}
+.oscuro :focus-visible{outline-color:var(--celeste)}
+.oculto{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ancho{width:100%;max-width:1200px;margin:0 auto;padding-left:32px;padding-right:32px}
+
+/* Botones e insignias */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1px solid var(--petroleo);border-radius:8px;background:var(--petroleo);color:var(--blanco);font-weight:700;font-size:15px;text-decoration:none;text-align:center}
+.btn:hover:not(:disabled){background:var(--petroleo-2);border-color:var(--petroleo-2)}
+.btn.sec{background:var(--blanco);color:var(--petroleo);border-color:var(--borde)}
+.btn.sec:hover:not(:disabled){background:var(--celeste-2);border-color:var(--petroleo)}
+.btn.chico{min-height:36px;padding:0 13px;font-size:14px;border-radius:6px}
+.btn:disabled{opacity:.5}
+.enlace{background:none;border:0;padding:6px 0;color:var(--petroleo-2);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.insignia{display:inline-block;border-radius:5px;padding:3px 9px;font-size:12.5px;font-weight:700;background:var(--celeste-2);white-space:nowrap}
+.insignia.fuente{background:var(--petroleo);color:var(--blanco)}
+.insignia.aviso{background:var(--ambar)}
+.insignia.bien{background:var(--verde)}
+.nota{font-size:14px;line-height:1.5;padding:12px 14px;border-radius:8px;background:var(--ambar);border-left:4px solid var(--ambar-borde)}
+.nota.bien{background:var(--verde);border-left-color:var(--petroleo)}
+
+/* Barra superior */
+.barra{background:var(--blanco);border-bottom:1px solid var(--linea)}
+.barra .ancho{display:flex;align-items:center;gap:24px;min-height:76px}
+.marca{display:flex;align-items:center;gap:16px;text-decoration:none;color:var(--negro)}
+.marca img{width:150px;height:auto;display:block}
+.marca span{font-family:var(--titulo);font-weight:600;font-size:15px;padding-left:16px;border-left:1px solid var(--linea);line-height:32px;white-space:nowrap}
+.menu{display:flex;gap:4px;margin-right:auto;align-self:stretch}
+.menu a{display:flex;align-items:center;padding:0 14px;color:var(--negro);text-decoration:none;font-weight:500;border-bottom:3px solid transparent;border-top:3px solid transparent;white-space:nowrap}
+.menu a:hover{background:var(--fondo)}
+.menu a[aria-current]{border-bottom-color:var(--petroleo);font-weight:700}
+.cuenta{display:flex;align-items:center;gap:12px;font-size:14px;min-width:0}
+.inicial{width:34px;height:34px;flex:none;border-radius:8px;background:var(--celeste);color:var(--petroleo);display:grid;place-items:center;font-family:var(--titulo);font-weight:700;font-size:13px}
+.correo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Acceso */
+.acceso{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.portada{background:var(--petroleo);color:var(--blanco);padding:64px 64px 0;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
+.portada h1{font-size:clamp(34px,4vw,52px);line-height:1.1;max-width:13em}
+.portada p{font-size:18px;max-width:34em;margin-top:20px}
+.estante{display:grid;grid-template-columns:repeat(11,1fr);gap:5px;align-items:end;height:260px;border-bottom:10px solid var(--celeste)}
+.estante span{position:relative;display:flex;justify-content:center;align-items:flex-end;padding-bottom:18px;background:var(--petroleo-2);border-radius:4px 4px 0 0;height:100%}
+.estante span::before{content:'';position:absolute;top:18px;left:50%;width:min(62%,30px);height:52px;transform:translateX(-50%);background:var(--fondo);border-radius:3px}
+.estante span:nth-child(3n+2){height:91%;background:var(--celeste);color:var(--petroleo)}
+.estante span:nth-child(4n+3){height:95%}
+.estante b{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--titulo);font-weight:600;font-size:15px}
+.entrada{display:flex;align-items:center;justify-content:center;padding:48px 24px;background:var(--blanco)}
+.entrada>div{width:100%;max-width:380px;display:flex;flex-direction:column;gap:28px}
+.entrada img{width:250px;max-width:100%;height:auto}
+.entrada h2{font-size:28px}
+.entrada form{display:flex;flex-direction:column;gap:10px}
+.entrada label{font-weight:700;font-size:14px}
+.campo{width:100%;min-height:50px;padding:0 14px;border:1px solid var(--borde);border-radius:8px;font:inherit;font-size:16px;color:var(--negro);background:var(--blanco)}
+.campo[aria-invalid=true]{border:2px solid var(--ambar-borde)}
+.entrada form .btn{min-height:50px}
+.pie-acceso{font-size:14px;border-top:1px solid var(--linea);padding-top:18px}
+
+/* Cabecera de búsqueda */
+.consulta{background:var(--petroleo);color:var(--blanco)}
+.consulta .ancho{padding-top:36px;padding-bottom:28px}
+.consulta h1{font-size:30px;margin-bottom:18px}
+.buscador{display:flex;gap:8px;padding:8px;background:var(--blanco);border-radius:12px;color:var(--negro)}
+.buscador:focus-within{box-shadow:0 0 0 4px var(--celeste)}
+.buscador svg{align-self:center;margin-left:10px;color:var(--petroleo)}
+.buscador input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:18px;color:var(--negro);padding:0 6px;min-height:48px}
+.buscador input:focus{outline:0}
+.buscador .btn{min-height:48px;padding:0 28px}
+.consulta .ayuda{font-size:14px;margin-top:12px}
+
+.cuerpo{display:grid;grid-template-columns:288px minmax(0,1fr);gap:32px;align-items:start;padding-top:28px;padding-bottom:72px}
+.lateral{display:flex;flex-direction:column;gap:28px}
+#marcados:empty{display:none}
+.lateral h2{font-size:15px;margin-bottom:10px}
+.fuentes{list-style:none;margin:0;padding:0;background:var(--blanco);border:1px solid var(--linea);border-radius:10px}
+.fuentes li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;font-size:15px}
+.fuentes li+li{border-top:1px solid var(--linea)}
+.fuentes li.activa{font-weight:700}
+.marcador{display:inline-flex;align-items:center;gap:10px}
+.marcador i{width:10px;height:10px;border-radius:3px;background:var(--petroleo)}
+.fuentes li:not(.activa) i{background:none;border:1.5px dashed var(--borde)}
+
+/* Selector de años */
+.anios{background:var(--blanco);border:1px solid var(--linea);border-radius:10px;padding:14px 12px 12px}
+.columnas{display:flex;gap:2px;height:104px;align-items:stretch}
+.columnas button{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;padding:0;border:0;background:none;border-radius:4px}
+.columnas i{width:100%;border-radius:3px 3px 0 0;background:var(--celeste);min-height:4px}
+.columnas button:hover i{background:var(--borde)}
+.columnas button[aria-pressed=true] i{background:var(--petroleo)}
+.columnas span{font-size:11px;line-height:1}
+.columnas button[aria-pressed=true] span{font-weight:700}
+.tramo{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:14px}
+.tramo b{font-family:var(--titulo);font-weight:600}
+.pista{font-size:13px;margin-top:8px}
+
+.marcados{background:var(--celeste);border-radius:10px;padding:14px}
+.marcados ul{list-style:none;margin:0 0 12px;padding:0}
+.marcados li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;padding:3px 0}
+.marcados li a{color:var(--negro);font-weight:500}
+.marcados .acciones{display:flex;flex-direction:column;gap:8px}
+.quitar{width:30px;height:30px;display:grid;place-items:center;background:none;border:0;border-radius:6px}
+.quitar:hover{background:var(--blanco)}
+
+/* Resultados */
+.resultados{min-width:0}
+.encabezado{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;min-height:40px}
+.encabezado h2{font-size:18px}
+.segmento{display:inline-flex;padding:3px;gap:3px;background:var(--blanco);border:1px solid var(--linea);border-radius:8px}
+.segmento button{border:0;background:none;border-radius:5px;padding:6px 13px;font-size:14px;font-weight:500}
+.segmento button[aria-pressed=true]{background:var(--petroleo);color:var(--blanco);font-weight:700}
+.lista{background:var(--blanco);border:1px solid var(--linea);border-radius:12px;list-style:none;margin:0;padding:0}
+.lista>li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px;padding:22px 24px}
+.lista>li+li{border-top:1px solid var(--linea)}
+.fecha{text-align:right;border-right:3px solid var(--celeste);padding-right:14px;align-self:start}
+.fecha b{display:block;font-family:var(--titulo);font-size:22px;font-weight:600;color:var(--petroleo);line-height:1.15;white-space:nowrap}
+.fecha span{font-size:13px}
+.lista h3{font-size:18px}
+.lista h3 a{color:var(--petroleo);text-decoration:none}
+.lista h3 a:hover{text-decoration:underline}
+.fila{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.extracto{margin:8px 0;font-size:15.5px;line-height:1.65;max-width:76ch;overflow-wrap:anywhere}
+.materias{font-size:13.5px;font-style:italic;max-width:76ch}
+.pie{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+.medida{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500}
+.medida i{width:96px;height:6px;border-radius:3px;background:var(--celeste-2);overflow:hidden}
+.medida u{display:block;height:100%;background:var(--petroleo-2)}
+.vacio{background:var(--blanco);border:1px solid var(--linea);border-radius:12px;padding:40px 32px}
+.vacio h3{font-size:18px;margin-bottom:8px}
+.vacio p{max-width:56ch}
+.ejemplos{display:flex;flex-direction:column;align-items:flex-start;margin-top:16px}
+.ejemplos button{display:flex;gap:10px;align-items:center;background:none;border:0;padding:8px 0;color:var(--petroleo);font-weight:700;text-align:left}
+.ejemplos button:hover{text-decoration:underline}
+.mas{display:flex;justify-content:center;margin-top:16px}
+.cargando span{display:block;height:12px;border-radius:3px;background:var(--celeste-2);margin:10px 0;animation:pulso 1.2s ease-in-out infinite alternate}
+@keyframes pulso{to{opacity:.4}}
+
+/* Ficha */
+.cabecera{background:var(--blanco);border-bottom:1px solid var(--linea)}
+.cabecera .ancho{padding-top:20px;padding-bottom:28px}
+.volver{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;text-decoration:none;margin-bottom:18px}
+.cabecera h1{font-size:clamp(28px,4vw,40px);color:var(--petroleo);margin:10px 0 2px;overflow-wrap:anywhere}
+.cabecera .cuando{font-size:17px;font-weight:500}
+.cabecera .materias{font-size:16px;margin-top:8px}
+.cabecera .fila.acciones{margin-top:20px}
+.ficha{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:28px;align-items:start;padding-top:28px;padding-bottom:72px}
+.hoja{background:var(--blanco);border:1px solid var(--linea);border-radius:4px;border-top:6px solid var(--petroleo);padding:36px clamp(20px,5vw,56px) 48px}
+.hoja h2{font-size:18px;margin-bottom:20px}
+.hoja .nota{margin-bottom:24px}
+.texto{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16.5px;line-height:1.75;max-width:72ch}
+.bloque{padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid var(--linea);display:flex;flex-direction:column;gap:12px}
+.bloque:last-child{border:0}
+.bloque h2{font-size:17px}
+.datos{margin:0;font-size:14px}
+.datos dt{font-weight:700;margin-top:10px}
+.datos dd{margin:0}
+.huella{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:13px;font-variant-numeric:tabular-nums;background:var(--celeste-2);border-radius:6px;padding:10px 12px;letter-spacing:.04em}
+textarea.campo{padding:12px 14px;line-height:1.55;resize:vertical;font-size:15px}
+.pequeno{font-size:13.5px}
+
+/* Estado */
+.estado{padding-top:36px;padding-bottom:72px}
+.estado h1{font-size:30px}
+.estado>p{max-width:62ch;margin-top:8px}
+.cifras{display:grid;grid-template-columns:repeat(4,1fr);background:var(--petroleo);color:var(--blanco);border-radius:12px;margin:24px 0;padding:8px 0}
+.cifras div{padding:16px 24px}
+.cifras div+div{border-left:1px solid var(--borde)}
+.cifras b{display:block;font-family:var(--titulo);font-weight:600;font-size:30px;line-height:1.2;font-variant-numeric:tabular-nums}
+.cifras span{font-size:14px}
+.panel{background:var(--blanco);border:1px solid var(--linea);border-radius:12px;padding:24px;margin-bottom:24px;min-width:0}
+.panel h2{font-size:18px;margin-bottom:18px}
+.grafico{display:flex;align-items:flex-end;gap:10px;height:240px;list-style:none;padding:0;margin:0}
+.grafico li{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;font-size:13px}
+.grafico i{width:100%;background:var(--petroleo-2);border-radius:4px 4px 0 0;min-height:3px}
+.grafico b{font-weight:700;font-variant-numeric:tabular-nums}
+.tabla{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:520px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--celeste-2)}
+th{font-size:13.5px;border-bottom:2px solid var(--linea)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Diálogo y avisos */
+dialog{border:0;border-radius:12px;padding:0;width:min(1200px,calc(100vw - 32px));max-height:calc(100dvh - 48px);color:var(--negro)}
+dialog.angosto{width:min(560px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(6,40,47,.6)}
+.dentro{padding:24px;display:flex;flex-direction:column;gap:16px}
+.comparar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
+.comparar section{border:1px solid var(--linea);border-radius:8px;padding:18px;max-height:66dvh;overflow:auto}
+.comparar h3{font-size:16px;margin:8px 0}
+.comparar .texto{font-size:14.5px;margin-top:12px}
+#aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;width:max-content;max-width:calc(100vw - 32px);background:var(--negro);color:var(--blanco);padding:11px 18px;border-radius:8px;font-weight:500;font-size:15px}
+#aviso:empty{display:none}
+
+@media(max-width:920px){
+  .acceso{grid-template-columns:1fr}
+  .entrada{order:-1;padding:40px 20px}
+  .portada{padding:40px 20px 0}
+  .estante{height:170px;gap:3px}
+  .estante span::before{height:28px;top:10px}
+  .estante b{font-size:12px}
+  .estante span{padding-bottom:10px}
+  .cuerpo,.ficha{grid-template-columns:minmax(0,1fr)}
+  .barra .ancho{flex-wrap:wrap;row-gap:0;padding-top:10px}
+  .menu{order:3;width:100%;min-height:46px}
+  .cuenta{margin-left:auto}
+  .correo,.inicial,.marca span{display:none}
+  .cifras{grid-template-columns:1fr 1fr}
+  .cifras div:nth-child(3){border-left:0}
+  .grafico{gap:4px;font-size:11px}
+  .grafico li{font-size:11px}
+  .grafico b{writing-mode:vertical-rl;transform:rotate(180deg)}
+}
+@media(max-width:600px){
+  .ancho{padding-left:16px;padding-right:16px}
+  .marca img{width:132px}
+  .buscador{flex-wrap:wrap}
+  .buscador svg{display:none}
+  .buscador input{flex-basis:100%}
+  .buscador .btn{width:100%}
+  .lista>li{grid-template-columns:minmax(0,1fr);gap:10px;padding:20px 16px}
+  .fecha{display:flex;gap:6px;align-items:baseline;text-align:left;border:0;padding:0}
+  .fecha b,.fecha span{font-size:14px}
+  .panel{padding:18px 14px}
+  .lateral{gap:18px}
+  .fuentes{display:flex;flex-wrap:wrap;gap:8px;background:none;border:0}
+  .fuentes li,.fuentes li+li{background:var(--blanco);border:1px solid var(--linea);border-radius:8px;padding:6px 10px;font-size:14px}
+  .cifras div{padding:14px 16px}
+  .cifras b{font-size:21px;white-space:nowrap}
+  .grafico{gap:3px}
+  .grafico span{writing-mode:vertical-rl;transform:rotate(180deg)}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="aviso" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">Esta página necesita JavaScript.</p></noscript>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const sb = createClient('https://wkbcnkrgvrsgrbjlqscl.supabase.co', 'sb_publishable_BEMS0js4fwmKgIVbBxRfnw_qMRMETlS');
-const OK = /@(edugalvarino\.cl|galvarinochile\.cl)$/i;
-const app = document.getElementById('app');
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const snippet = (s) => esc(s).replace(/&lt;mark&gt;/g, '<mark>').replace(/&lt;\/mark&gt;/g, '</mark>');
-const fdate = (d) => d ? d.split('-').reverse().join('-') : '';
-const LOGO = (w) => `<img src="logo.png" alt="DAEM Galvarino, Departamento de Educación Municipal" ${w ? `style="width:${w}px"` : ''} onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'DAEM Galvarino'}))">`;
-const FUENTES = { cgr: 'Contraloría', pj: 'Poder Judicial', bcn: 'Ley Chile, BCN', dt: 'Dirección del Trabajo' };
-const state = { session: null, q: '', fuentes: ['cgr'], desde: 2016, hasta: 2026, orden: 'relevancia', res: [], total: 0, buscado: false, cargando: false, marks: JSON.parse(localStorage.getItem('marcas') || '[]') };
-const saveMarks = () => localStorage.setItem('marcas', JSON.stringify(state.marks));
-let loginMsg = null;
 
-function top(active) {
-  const e = state.session?.user?.email || '';
-  const nav = [['#/buscar', 'Buscar', 'b'], ['#/estado', 'Estado del sistema', 'e']].map(([h, t, k]) => `<a href="${h}" class="${active === k ? 'on' : ''}">${t}</a>`).join('');
-  return `<div class="top"><div class="logo">${LOGO(170)}</div><div class="sep"></div><span class="brand">Buscador jurídico</span><nav>${nav}</nav><div class="user"><span class="av">${esc(e.slice(0, 2).toUpperCase())}</span><span>${esc(e)}</span><button class="link" id="salir">Salir</button></div></div>`;
+// Se lee antes de crear el cliente: un enlace vencido vuelve con el error en la dirección.
+const enlaceFallido = /[#&?]error(_code|_description)?=/.test(location.hash + location.search);
+const sb = createClient('https://wkbcnkrgvrsgrbjlqscl.supabase.co', 'sb_publishable_BEMS0js4fwmKgIVbBxRfnw_qMRMETlS');
+
+const OK = /@(edugalvarino\.cl|galvarinochile\.cl)$/i;
+const FUENTES = { cgr: 'Contraloría', pj: 'Poder Judicial', bcn: 'Ley Chile, BCN', dt: 'Dirección del Trabajo' };
+const DISPONIBLES = ['cgr'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const EJEMPLOS = ['prórroga de contrata docente en enero y febrero', 'feriado legal de asistentes de la educación', 'bonificación por retiro voluntario', 'fuero maternal en contratos a plazo fijo'];
+
+const app = document.getElementById('app');
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* ---------- Utilidades ---------- */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const entidades = (s) => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+// El extracto trae <mark>. Cualquier otra etiqueta de la fuente se descarta.
+const extracto = (s) => String(s ?? '').replace(/^[^<>]*">/, '').replace(/<(?!\/?mark>)[^<>]*>/g, ' ')
+  .split(/(<\/?mark>)/).map((p) => (p === '<mark>' || p === '</mark>' ? p : esc(entidades(p)))).join('');
+// Algunos textos se guardaron con etiquetas HTML. Se quitan solo para leer; la huella usa el original.
+function legible(t) {
+  t = String(t ?? '');
+  if (!/<\/?[a-z]|&#?\w+;/i.test(t)) return t;
+  const html = t.replace(/\r?\n/g, ' ').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|table|li|h\d)>/gi, '\n\n').replace(/<\/td>/gi, '   ');
+  const doc = new DOMParser().parseFromString(html, 'text/html'); // documento inerte: no ejecuta nada
+  $$('script,style', doc).forEach((n) => n.remove());
+  return doc.body.textContent.replace(/ /g, ' ').replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
-function bindTop() { const b = document.getElementById('salir'); if (b) b.onclick = async () => { await sb.auth.signOut(); state.session = null; route(); }; }
+const url = (u) => (/^https?:\/\//i.test(u || '') ? esc(u) : '#');
+const num = (n) => Number(n ?? 0).toLocaleString('es-CL');
+const fcorta = (d) => (d ? d.slice(0, 10).split('-').reverse().join('-') : 'sin fecha');
+const flarga = (d) => { if (!d) return 'Sin fecha'; const [a, m, dia] = d.split('-').map(Number); return `${dia} de ${MESES[m - 1]} de ${a}`; };
+const momento = (d) => (d ? new Date(d).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin dato');
+const insigniaEstado = (e) => (e ? `<span class="insignia">${esc(e)}</span>` : '<span class="insignia aviso">Estado por cargar</span>');
+const icono = (p, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I = { lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', atras: '<path d="m15 6-6 6 6 6"/>', cerrar: '<path d="M6 6l12 12M18 6 6 18"/>', fuera: '<path d="M8 16 17 7M9 7h8v8"/>' };
+const logo = (ancho) => `<img src="logo.png" width="${ancho}" height="${Math.round(ancho * 128 / 380)}" alt="DAEM Galvarino, Departamento de Educación Municipal">`;
+
+let relojAviso;
+function avisar(t) {
+  const el = document.getElementById('aviso'); el.textContent = t;
+  clearTimeout(relojAviso); relojAviso = setTimeout(() => (el.textContent = ''), 4000);
+}
+function dialogo(html, clase = '') {
+  const d = document.createElement('dialog'); d.className = clase;
+  d.innerHTML = `<div class="dentro">${html}</div>`;
+  document.body.appendChild(d);
+  d.addEventListener('close', () => d.remove());
+  $$('[data-cerrar]', d).forEach((b) => (b.onclick = () => d.close()));
+  d.showModal();
+  return d;
+}
+async function copiar(texto, listo) {
+  try { await navigator.clipboard.writeText(texto); avisar(listo); }
+  catch {
+    const d = dialogo(`<h2>Copia el texto</h2><label class="oculto" for="cp">Texto para copiar</label><textarea id="cp" class="campo" rows="6" readonly>${esc(texto)}</textarea><button class="btn sec" data-cerrar>Cerrar</button>`, 'angosto');
+    $('#cp', d).select();
+  }
+}
+
+/* ---------- Estado de la interfaz ---------- */
+const leerMarcas = () => { try { return JSON.parse(localStorage.getItem('marcas')) || []; } catch { return []; } };
+const inicial = () => ({ q: '', desde: null, hasta: null, ancla: null, orden: 'relevancia', res: [], total: 0, buscado: false, cargando: false, error: '' });
+const state = { session: null, resumen: null, marks: leerMarcas(), scroll: 0, ...inicial() };
+const guardarMarcas = () => localStorage.setItem('marcas', JSON.stringify(state.marks));
+let avisoAcceso = null;
+let enviadoA = '';
+let turno = 0; // descarta respuestas de una pantalla que ya no está
+let consulta = 0; // descarta respuestas de una búsqueda anterior
+
+function barra(activa) {
+  const e = state.session?.user?.email || '';
+  const item = (h, t, k) => `<a href="${h}" ${activa === k ? 'aria-current="page"' : ''}>${t}</a>`;
+  return `<header class="barra"><div class="ancho"><a class="marca" href="#/buscar">${logo(150)}<span>Buscador jurídico</span></a>
+    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b')}${item('#/estado', 'Estado del sistema', 'e')}</nav>
+    <div class="cuenta"><span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
+}
+function pintar(activa, cuerpo) {
+  app.innerHTML = barra(activa) + `<main>${cuerpo}</main>`;
+  $('#salir').onclick = async () => { await sb.auth.signOut(); cerrarSesion(); route(); };
+}
+function cerrarSesion() { state.session = null; state.resumen = null; Object.assign(state, inicial()); $$('dialog').forEach((d) => d.close()); }
 
 /* ---------- Acceso ---------- */
 function viewLogin() {
-  app.innerHTML = `<div class="login"><div class="lp"><div class="lw"><div class="logo" style="width:200px">${LOGO(200)}</div></div>
-  <div style="display:flex;flex-direction:column;gap:22px;max-width:600px"><span style="font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9FD3DF">Biblioteca jurídica interna</span><h1>Dictámenes, leyes y sentencias en un solo lugar.</h1><p style="margin:0;font-size:18px;line-height:1.6">Texto completo, enlace al original y verificación de cada documento. Hoy reúne los dictámenes de la Contraloría de 2016 a 2026.</p></div>
-  <div style="font-size:15px">DAEM Galvarino, uso interno.</div></div>
-  <div class="rp"><div class="lc"><div><h2 style="font-size:27px">Ingresar</h2><p style="margin:8px 0 0">Con tu cuenta institucional.</p></div>
-  <button class="btn" id="g" style="height:54px;font-size:16px">Continuar con Google</button>
-  <div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="flex:1;height:1px;background:var(--line)"></span>o con un enlace al correo<span style="flex:1;height:1px;background:var(--line)"></span></div>
-  <label style="position:absolute;left:-9999px" for="em">Correo</label><input type="email" id="em" placeholder="tunombre@edugalvarino.cl" autocomplete="email">
-  <button class="btn alt" id="m" style="height:50px">Enviarme el enlace</button>
-  ${loginMsg ? `<div class="msg ${loginMsg.ok ? 'ok' : ''}">${esc(loginMsg.t)}</div>` : ''}
-  <div style="border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:10px"><b style="font-size:15px">Cuentas con acceso</b><div class="row"><span class="tag" style="padding:8px 14px;font-size:14px">@edugalvarino.cl</span><span class="tag" style="padding:8px 14px;font-size:14px">@galvarinochile.cl</span></div><p class="small" style="margin:0">Otra cuenta es rechazada: el servidor verifica el dominio en cada consulta.</p></div></div></div></div>`;
-  document.getElementById('g').onclick = async () => {
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } });
-    if (error) { loginMsg = { t: 'El ingreso con Google aún no está configurado. Usa el enlace al correo. (' + error.message + ')' }; viewLogin(); }
-  };
-  document.getElementById('m').onclick = async () => {
-    const email = document.getElementById('em').value.trim();
-    if (!OK.test(email)) { loginMsg = { t: 'Solo se aceptan correos @edugalvarino.cl o @galvarinochile.cl.' }; return viewLogin(); }
+  document.title = 'Ingresar, Buscador jurídico DAEM Galvarino';
+  const formulario = enviadoA
+    ? `<div><h2>Revisa tu correo</h2><p style="margin-top:8px">Enviamos el enlace a <b>${esc(enviadoA)}</b>. Ábrelo en este mismo navegador.</p></div>
+       <button class="btn sec" id="otro">Usar otro correo</button>`
+    : `<div><h2>Ingresar</h2><p style="margin-top:8px">Te enviamos un enlace al correo. No necesitas contraseña.</p></div>
+       <form id="fa" novalidate><label for="em">Correo institucional</label>
+       <input class="campo" type="email" id="em" name="email" placeholder="tunombre@edugalvarino.cl" autocomplete="email" required ${avisoAcceso ? 'aria-invalid="true" aria-describedby="ea"' : ''}>
+       ${avisoAcceso ? `<div class="nota" id="ea" role="alert">${esc(avisoAcceso)}</div>` : ''}
+       <button class="btn" type="submit" id="env">Enviarme el enlace</button></form>`;
+  app.innerHTML = `<main class="acceso"><div class="portada oscuro">
+    <div><h1>Dictámenes de la Contraloría, a mano</h1><p>Busca en el texto completo, abre el original y comprueba que la copia guardada no ha cambiado. Reúne los años 2016 a 2026.</p></div>
+    <div class="estante" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => `<span><b>${2016 + i}</b></span>`).join('')}</div></div>
+    <div class="entrada"><div>${logo(250)}${formulario}
+    <p class="pie-acceso">Uso interno. Solo entran cuentas <b>@edugalvarino.cl</b> y <b>@galvarinochile.cl</b>.</p></div></div></main>`;
+  if (enviadoA) { $('#otro').onclick = () => { enviadoA = ''; viewLogin(); $('#em').focus(); }; return; }
+  $('#fa').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const email = $('#em').value.trim();
+    const fallar = (t) => { avisoAcceso = t; viewLogin(); $('#em').value = email; $('#em').focus(); };
+    if (!OK.test(email)) return fallar('Escribe un correo @edugalvarino.cl o @galvarinochile.cl.');
+    const b = $('#env'); b.disabled = true; b.textContent = 'Enviando';
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } });
-    loginMsg = error ? { t: 'No se pudo enviar: ' + error.message } : { ok: true, t: 'Listo. Revisa tu correo y abre el enlace en este mismo navegador.' };
-    viewLogin();
+    if (error) return fallar('No se pudo enviar el enlace. Espera un minuto e inténtalo de nuevo. Detalle: ' + error.message);
+    avisoAcceso = null; enviadoA = email; viewLogin();
   };
 }
 
 /* ---------- Búsqueda ---------- */
-function card(r) {
-  const marked = state.marks.some((m) => m.id === r.id);
-  return `<article class="card"><div class="yr"><b>${esc(r.fecha?.slice(0, 4))}</b><span>${esc(fdate(r.fecha).slice(0, 5))}</span></div><div class="cb">
-  <div class="row"><span class="badge">${esc(FUENTES[r.fuente] || r.fuente)}</span><a class="ttl" href="#/doc/${r.id}">Dictamen ${esc(r.numero)}</a>${r.estado ? `<span class="tag">${esc(r.estado)}</span>` : '<span class="tag warn">Estado por cargar</span>'}</div>
-  <p class="sn">${snippet(r.extracto)}</p><div class="small">${esc(r.descriptores)}</div>
-  <div class="row" style="justify-content:space-between;padding-top:4px"><div class="meter"><span class="small" style="font-weight:700;white-space:nowrap">Coincidencia ${r.coincidencia}%</span><i><u style="width:${Math.min(100, r.coincidencia)}%"></u></i></div>
-  <button class="btn sm ${marked ? '' : 'alt'}" data-mark="${r.id}">${marked ? 'Marcado' : 'Marcar para vista'}</button></div></div></article>`;
+function anios() {
+  const datos = state.resumen?.por_anio || [];
+  if (datos.length) return datos.filter((x) => x.anio != null);
+  return Array.from({ length: 11 }, (_, i) => ({ anio: 2016 + i, n: null }));
 }
-function resultsHTML() {
-  if (state.cargando && !state.res.length) return '<div class="empty">Buscando…</div>';
-  if (!state.buscado) return '<div class="empty"><b>Escribe lo que buscas.</b><p class="small" style="margin:6px 0 0">Por ejemplo: prórroga de contrato docente enero y febrero. Busca en el texto completo, aunque la frase no esté exacta.</p></div>';
-  if (!state.res.length) return '<div class="empty"><b>Sin resultados.</b><p class="small" style="margin:6px 0 0">Prueba con menos palabras o amplía el período.</p></div>';
-  const mas = state.res.length < state.total ? '<button class="btn alt" id="mas" style="align-self:center">Cargar más resultados</button>' : '';
-  return state.res.map(card).join('') + mas;
+function selectorAnios() {
+  const lista = anios(), max = Math.max(...lista.map((x) => x.n || 0), 1);
+  const primero = lista[0].anio, ultimo = lista[lista.length - 1].anio;
+  const desde = state.desde ?? primero, hasta = state.hasta ?? ultimo;
+  return `<div class="columnas" role="group" aria-label="Años incluidos">${lista.map((x) => `<button type="button" data-anio="${x.anio}" aria-pressed="${x.anio >= desde && x.anio <= hasta}" aria-label="${x.anio}${x.n != null ? `, ${num(x.n)} dictámenes` : ''}" title="${x.anio}${x.n != null ? `: ${num(x.n)}` : ''}"><i style="height:${x.n != null ? Math.round((x.n / max) * 80) : 60}px"></i><span aria-hidden="true">${String(x.anio).slice(2)}</span></button>`).join('')}</div>
+    <div class="tramo"><b>${desde === hasta ? desde : `${desde} a ${hasta}`}</b>${state.desde != null ? '<button type="button" class="enlace" id="todos">Todos los años</button>' : ''}</div>
+    <p class="pista">${state.ancla != null ? 'Elige otro año para formar un tramo.' : 'Elige un año, o dos para un tramo.'}</p>`;
 }
-function marksBar() {
-  const n = state.marks.length; if (!n) return '';
-  return `<div class="marks"><b>${n} marcado${n > 1 ? 's' : ''} para vista</b><div class="chips"><button class="btn sm" id="vs" ${n < 2 ? 'disabled' : ''}>Ver lado a lado</button><button class="btn sm alt" id="cc">Copiar citas</button><button class="btn sm alt" id="lm">Limpiar</button></div></div>`;
+function marcadosHTML() {
+  const n = state.marks.length;
+  if (!n) return '';
+  return `<div class="marcados"><h2>${n === 1 ? '1 dictamen marcado' : `${n} dictámenes marcados`}</h2>
+    <ul>${state.marks.map((m) => `<li><a href="#/doc/${esc(m.id)}">${esc(m.numero)}, ${esc(fcorta(m.fecha))}</a><button class="quitar" data-quitar="${esc(m.id)}" aria-label="Quitar ${esc(m.numero)}">${icono(I.cerrar, 14)}</button></li>`).join('')}</ul>
+    <div class="acciones"><button class="btn chico" id="vs" ${n < 2 ? 'disabled' : ''}>Comparar lado a lado</button><button class="btn chico sec" id="cc">Copiar citas</button><button class="enlace" id="lm">Quitar todos</button></div></div>`;
 }
+function fila(r) {
+  const marcado = state.marks.some((m) => m.id === r.id);
+  const [a, m, d] = (r.fecha || '').split('-');
+  return `<li><div class="fecha">${r.fecha ? `<b>${Number(d)} ${MESES[m - 1].slice(0, 3)}</b><span>${a}</span>` : '<span>Sin fecha</span>'}</div>
+    <article><div class="fila"><h3><a href="#/doc/${esc(r.id)}">Dictamen ${esc(r.numero)}</a></h3><span class="insignia fuente">${esc(FUENTES[r.fuente] || r.fuente)}</span>${insigniaEstado(r.estado)}</div>
+    <p class="extracto">${extracto(r.extracto)}</p>${r.descriptores ? `<p class="materias">${esc(entidades(r.descriptores))}</p>` : ''}
+    <div class="pie"><div class="medida"><span>Coincidencia ${esc(r.coincidencia)}%</span><i aria-hidden="true"><u style="width:${Math.min(100, Number(r.coincidencia) || 0)}%"></u></i></div>
+    <button class="btn chico ${marcado ? '' : 'sec'}" data-marcar="${esc(r.id)}" aria-pressed="${marcado}">${marcado ? 'Marcado' : 'Marcar'}<span class="oculto"> dictamen ${esc(r.numero)}</span></button></div></article></li>`;
+}
+function resultadosHTML() {
+  if (state.cargando && !state.res.length) return `<div class="vacio cargando" aria-label="Buscando">${'<span style="width:30%"></span><span></span><span style="width:80%;margin-bottom:28px"></span>'.repeat(3)}</div>`;
+  if (state.error && !state.res.length) return `<div class="nota" role="alert">No se pudo buscar. Vuelve a intentarlo. Detalle: ${esc(state.error)}</div>`;
+  if (!state.buscado) return `<div class="vacio"><h3>Escribe el problema como lo contarías</h3><p>La búsqueda recorre el texto completo de cada dictamen. Puedes partir por una de estas consultas:</p><div class="ejemplos">${EJEMPLOS.map((e) => `<button type="button" data-ejemplo="${esc(e)}">${icono(I.lupa, 16)}${esc(e)}</button>`).join('')}</div></div>`;
+  if (!state.res.length) return `<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${state.desde != null ? ' o incluye todos los años' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p></div>`;
+  const mas = state.res.length < state.total ? `<div class="mas"><button class="btn sec" id="mas" ${state.cargando ? 'disabled' : ''}>${state.cargando ? 'Cargando' : 'Cargar más resultados'}</button></div>` : '';
+  return `<ol class="lista">${state.res.map(fila).join('')}</ol>${mas}`;
+}
+const titulo = () => (state.buscado && !state.error && !(state.cargando && !state.res.length) ? `${num(state.total)} resultado${Number(state.total) === 1 ? '' : 's'}` : 'Resultados');
+
 function viewBuscar() {
-  const yrs = (sel) => Array.from({ length: 11 }, (_, i) => 2016 + i).map((y) => `<option ${y === sel ? 'selected' : ''}>${y}</option>`).join('');
-  const tabs = ['Todas las fuentes', 'Contraloría', 'Poder Judicial', 'Leyes, BCN', 'Dirección del Trabajo'].map((t, i) => `<span class="tab ${i === 1 ? 'on' : ''}" ${i !== 1 ? 'title="Disponible cuando se cargue esa fuente"' : ''}>${t}</span>`).join('');
-  app.innerHTML = top('b') + `<div class="hero"><h1>¿Qué quieres encontrar?</h1><form class="sform" id="sf"><label for="q" style="position:absolute;left:-9999px">Consulta</label><input id="q" value="${esc(state.q)}" placeholder="contrato prorrogado enero y febrero docente fuero" autocomplete="off"><button class="btn big" type="submit">Buscar</button></form><div class="small">Escribe como hablas. Usa comillas para una frase exacta y un guion para excluir una palabra.</div><div class="tabs">${tabs}</div></div>
-  <div class="wrap"><aside class="f"><div class="fg"><b>Fuente</b>${Object.entries(FUENTES).map(([k, t]) => `<label class="chk"><input type="checkbox" ${k === 'cgr' ? 'checked' : 'disabled'}>${t}${k === 'cgr' ? '' : ' <span class="small">(pronto)</span>'}</label>`).join('')}</div>
-  <div class="fg"><b>Período</b><div class="yrs"><select class="sel" id="d1" aria-label="Desde">${yrs(state.desde)}</select><span>a</span><select class="sel" id="d2" aria-label="Hasta">${yrs(state.hasta)}</select></div></div>
-  <p class="small" style="margin:0">El estado de cada dictamen (aplicado, confirmado o aclarado después) se está cargando y aparecerá como filtro.</p></aside>
-  <section class="res"><div class="bar"><b id="cnt">${state.buscado ? `${state.total.toLocaleString('es-CL')} resultado${state.total === 1 ? '' : 's'}` : 'Resultados'}</b><div class="chips"><span class="small" style="font-weight:700">Ordenar por</span><button class="chip ${state.orden === 'relevancia' ? 'on' : ''}" data-o="relevancia">Relevancia</button><button class="chip ${state.orden === 'fecha' ? 'on' : ''}" data-o="fecha">Más recientes</button></div></div><div id="mb">${marksBar()}</div><div id="lst" style="display:flex;flex-direction:column;gap:14px">${resultsHTML()}</div></section></div>`;
-  bindTop(); bindBuscar();
+  document.title = 'Buscar, Buscador jurídico DAEM Galvarino';
+  const orden = (v, t) => `<button type="button" data-orden="${v}" aria-pressed="${state.orden === v}">${t}</button>`;
+  pintar('b', `<div class="consulta oscuro"><div class="ancho"><h1>¿Qué necesitas resolver?</h1>
+    <form class="buscador" id="sf" role="search">${icono(I.lupa, 22)}<label for="q" class="oculto">Consulta</label><input id="q" value="${esc(state.q)}" placeholder="Ej.: descuento de remuneraciones por atrasos" autocomplete="off" enterkeyhint="search"><button class="btn" type="submit">Buscar</button></form>
+    <p class="ayuda">Usa comillas para una frase exacta y un guion delante de una palabra para excluirla.</p></div></div>
+    <div class="ancho cuerpo"><aside class="lateral" aria-label="Filtros">
+      <div id="marcados">${marcadosHTML()}</div>
+      <div><h2>Fuentes</h2><ul class="fuentes">${Object.entries(FUENTES).map(([k, t]) => `<li class="${DISPONIBLES.includes(k) ? 'activa' : ''}"><span class="marcador"><i aria-hidden="true"></i>${t}</span>${DISPONIBLES.includes(k) ? '' : '<span class="insignia">Pronto</span>'}</li>`).join('')}</ul></div>
+      <div><h2>Años</h2><div class="anios" id="anios">${selectorAnios()}</div></div>
+    </aside>
+    <section class="resultados" aria-labelledby="cnt"><div class="encabezado"><h2 id="cnt" aria-live="polite">${titulo()}</h2><div class="segmento" role="group" aria-label="Ordenar">${orden('relevancia', 'Relevancia')}${orden('fecha', 'Más recientes')}</div></div>
+    <div id="lst">${resultadosHTML()}</div></section></div>`);
+
+  $('#sf').onsubmit = (e) => { e.preventDefault(); lanzar($('#q').value); };
+  $$('[data-orden]').forEach((b) => (b.onclick = () => {
+    state.orden = b.dataset.orden;
+    $$('[data-orden]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    if (state.q) buscar(0);
+  }));
+  enlazarAnios(); enlazarLista(); enlazarMarcados();
+  cargarResumen();
 }
-function bindBuscar() {
-  document.getElementById('sf').onsubmit = (e) => { e.preventDefault(); state.q = document.getElementById('q').value.trim(); state.res = []; if (state.q) buscar(0); };
-  document.getElementById('d1').onchange = (e) => { state.desde = +e.target.value; if (state.q) { state.res = []; buscar(0); } };
-  document.getElementById('d2').onchange = (e) => { state.hasta = +e.target.value; if (state.q) { state.res = []; buscar(0); } };
-  document.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { state.orden = b.dataset.o; document.querySelectorAll('[data-o]').forEach((x) => x.classList.toggle('on', x === b)); if (state.q) { state.res = []; buscar(0); } }));
-  bindList();
+function lanzar(q) {
+  state.q = q.trim();
+  // En pantallas angostas los filtros van antes de los resultados: se baja hasta ellos.
+  if (state.q && window.innerWidth <= 920) $('.resultados')?.scrollIntoView({ behavior: 'smooth' });
+  if (state.q) return buscar(0);
+  consulta++; Object.assign(state, { res: [], total: 0, buscado: false, cargando: false, error: '' }); refrescarResultados();
 }
-function bindList() {
-  const l = document.getElementById('lst'); if (!l) return;
-  document.getElementById('mb').innerHTML = marksBar();
-  l.querySelectorAll('[data-mark]').forEach((b) => (b.onclick = () => {
-    const r = state.res.find((x) => x.id === b.dataset.mark); if (!r) return;
+function enlazarAnios() {
+  const caja = $('#anios'); if (!caja) return;
+  const aplicar = (foco) => {
+    caja.innerHTML = selectorAnios(); enlazarAnios();
+    if (foco) $(`[data-anio="${foco}"]`, caja)?.focus();
+    if (state.q) buscar(0);
+  };
+  $$('[data-anio]', caja).forEach((b) => (b.onclick = () => {
+    const y = Number(b.dataset.anio);
+    if (state.ancla == null) { state.desde = state.hasta = state.ancla = y; }
+    else { state.desde = Math.min(state.ancla, y); state.hasta = Math.max(state.ancla, y); state.ancla = null; }
+    aplicar(y);
+  }));
+  const t = $('#todos', caja); if (t) t.onclick = () => { state.desde = state.hasta = state.ancla = null; aplicar(); };
+}
+// Las cantidades por año dan la altura de las columnas. Si falla, el selector funciona igual.
+async function cargarResumen() {
+  if (state.resumen) return;
+  const { data } = await sb.rpc('resumen_estado');
+  if (!data) return;
+  state.resumen = data;
+  const caja = $('#anios'); if (caja) { caja.innerHTML = selectorAnios(); enlazarAnios(); }
+}
+function refrescarResultados() {
+  const l = $('#lst'); if (!l) return;
+  $('#cnt').textContent = titulo();
+  l.innerHTML = resultadosHTML(); enlazarLista();
+}
+function refrescarMarcas() {
+  const m = $('#marcados'); if (!m) return;
+  m.innerHTML = marcadosHTML(); enlazarMarcados(); refrescarResultados();
+}
+function enlazarLista() {
+  const l = $('#lst'); if (!l) return;
+  $$('[data-ejemplo]', l).forEach((b) => (b.onclick = () => { $('#q').value = b.dataset.ejemplo; lanzar(b.dataset.ejemplo); }));
+  $$('[data-marcar]', l).forEach((b) => (b.onclick = () => {
+    const r = state.res.find((x) => String(x.id) === b.dataset.marcar); if (!r) return;
     const i = state.marks.findIndex((m) => m.id === r.id);
     if (i >= 0) state.marks.splice(i, 1); else state.marks.push({ id: r.id, numero: r.numero, fecha: r.fecha, url: r.url_original });
-    saveMarks(); l.innerHTML = resultsHTML(); bindList();
+    guardarMarcas(); refrescarMarcas();
+    $(`[data-marcar="${b.dataset.marcar}"]`)?.focus();
   }));
-  const mas = document.getElementById('mas'); if (mas) mas.onclick = () => buscar(state.res.length);
-  const vs = document.getElementById('vs'); if (vs) vs.onclick = ladoALado;
-  const cc = document.getElementById('cc'); if (cc) cc.onclick = copiarCitas;
-  const lm = document.getElementById('lm'); if (lm) lm.onclick = () => { state.marks = []; saveMarks(); l.innerHTML = resultsHTML(); bindList(); };
+  const mas = $('#mas', l); if (mas) mas.onclick = () => buscar(state.res.length);
+}
+function enlazarMarcados() {
+  $$('[data-quitar]').forEach((b) => (b.onclick = () => { state.marks = state.marks.filter((m) => String(m.id) !== b.dataset.quitar); guardarMarcas(); refrescarMarcas(); }));
+  const vs = $('#vs'); if (vs) vs.onclick = ladoALado;
+  const cc = $('#cc'); if (cc) cc.onclick = () => copiar(state.marks.map(citaDe).join('\n'), 'Citas copiadas');
+  const lm = $('#lm'); if (lm) lm.onclick = () => { state.marks = []; guardarMarcas(); refrescarMarcas(); };
 }
 async function buscar(desplaz) {
-  state.cargando = true; state.buscado = true;
-  const l = document.getElementById('lst'); if (l && !desplaz) l.innerHTML = resultsHTML();
-  const { data, error } = await sb.rpc('buscar_documentos', { q: state.q, fuentes: state.fuentes, anio_desde: state.desde, anio_hasta: state.hasta, orden: state.orden, lim: 20, desplaz });
+  const mia = ++consulta;
+  Object.assign(state, { cargando: true, buscado: true, error: '' });
+  if (!desplaz) { state.res = []; state.total = 0; }
+  refrescarResultados();
+  const { data, error } = await sb.rpc('buscar_documentos', { q: state.q, fuentes: DISPONIBLES, anio_desde: state.desde, anio_hasta: state.hasta, orden: state.orden, lim: 20, desplaz });
+  if (mia !== consulta) return;
   state.cargando = false;
-  if (error) { document.getElementById('lst').innerHTML = `<div class="msg">No se pudo buscar: ${esc(error.message)}</div>`; return; }
-  state.total = data[0]?.total ?? 0; state.res = desplaz ? state.res.concat(data) : data;
-  document.getElementById('cnt').textContent = `${Number(state.total).toLocaleString('es-CL')} resultado${state.total == 1 ? '' : 's'}`;
-  document.getElementById('lst').innerHTML = resultsHTML(); bindList();
+  if (error) {
+    state.error = error.message;
+    if (desplaz) avisar('No se pudieron cargar más resultados');
+  } else {
+    state.total = data[0]?.total ?? (desplaz ? state.total : 0);
+    state.res = desplaz ? state.res.concat(data) : data;
+  }
+  refrescarResultados();
 }
-function citaDe(m) { return `Dictamen ${m.numero}, ${fdate(m.fecha)}. Contraloría General de la República. ${m.url}`; }
-async function copiarCitas() {
-  const t = state.marks.map(citaDe).join('\n');
-  try { await navigator.clipboard.writeText(t); alert('Citas copiadas.'); } catch { prompt('Copia las citas:', t); }
-}
+const citaDe = (m) => `Dictamen ${m.numero}, ${fcorta(m.fecha)}. Contraloría General de la República. ${m.url}`;
+
 async function ladoALado() {
   const ids = state.marks.slice(0, 3).map((m) => m.id);
   const { data, error } = await sb.from('documentos').select('id,numero,fecha,texto,url_original').in('id', ids);
-  if (error) return alert(error.message);
-  const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="mbox"><div class="bar"><h2>Comparar lado a lado</h2><button class="btn sm alt" id="cl">Cerrar</button></div><div class="cols">${data.map((d) => `<div><div class="row"><span class="badge">Contraloría</span><b>Dictamen ${esc(d.numero)}, ${esc(fdate(d.fecha))}</b></div><p class="small"><a href="${esc(d.url_original)}" target="_blank" rel="noopener">Abrir original</a></p><pre class="texto" style="font-size:14px">${esc(d.texto)}</pre></div>`).join('')}</div>${state.marks.length > 3 ? '<p class="small">Se comparan los primeros 3 marcados.</p>' : ''}</div>`;
-  document.body.appendChild(m); document.getElementById('cl').onclick = () => m.remove();
+  if (error || !data?.length) return avisar('No se pudieron abrir los dictámenes marcados');
+  dialogo(`<div class="encabezado" style="margin:0"><h2>Comparar lado a lado</h2><button class="btn chico sec" data-cerrar>Cerrar</button></div>
+    <div class="comparar">${data.map((d) => `<section tabindex="0" aria-label="Dictamen ${esc(d.numero)}"><span class="insignia fuente">Contraloría</span><h3>Dictamen ${esc(d.numero)}, ${esc(fcorta(d.fecha))}</h3><a href="${url(d.url_original)}" target="_blank" rel="noopener">Abrir original</a><div class="texto">${esc(legible(d.texto)) || 'La fuente no publica el texto.'}</div></section>`).join('')}</div>
+    ${state.marks.length > 3 ? '<p class="pequeno">Se muestran los primeros 3 marcados.</p>' : ''}`);
 }
 
 /* ---------- Ficha ---------- */
-async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+async function sha256(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const volver = `<a class="volver" href="#/buscar">${icono(I.atras, 16)}Volver a los resultados</a>`;
+
 async function viewDoc(id) {
-  app.innerHTML = top('b') + '<div class="wrap"><div class="empty" style="flex:1">Cargando…</div></div>'; bindTop();
+  const mio = turno;
+  document.title = 'Dictamen, Buscador jurídico DAEM Galvarino';
+  pintar('b', `<div class="ancho estado"><div class="vacio cargando" aria-label="Cargando dictamen"><span style="width:30%"></span><span></span><span style="width:70%"></span></div></div>`);
   const { data: d, error } = await sb.from('documentos').select('*').eq('id', id).maybeSingle();
-  if (error || !d) { app.innerHTML = top('b') + `<div class="wrap"><div class="msg">No se encontró el documento. ${esc(error?.message || '')}</div></div>`; return bindTop(); }
-  const [{ data: nota }, { data: seg }] = await Promise.all([sb.from('notas').select('texto').eq('documento_id', id).maybeSingle(), sb.from('seguimientos').select('documento_id').eq('documento_id', id).maybeSingle()]);
-  let sigo = !!seg;
-  const kv = (a, b) => `<div class="kv"><b>${a}</b><span>${b}</span></div>`;
-  app.innerHTML = top('b') + `<div class="hero"><a href="#/buscar" style="color:#BFE3EC;font-weight:700;text-decoration:none">← Volver a los resultados</a><div class="row"><span class="badge" style="background:#fff;color:var(--p)">Contraloría General de la República</span>${d.estado ? `<span class="tag">${esc(d.estado)}</span>` : '<span class="tag warn">Estado por cargar</span>'}</div><h1 style="font-size:36px">Dictamen ${esc(d.numero)}, ${esc(fdate(d.fecha))}</h1><p style="margin:0;font-size:17px;max-width:900px">${esc(d.descriptores)}</p><div class="row" style="padding-top:4px"><a class="btn sm" style="display:inline-flex;align-items:center;background:var(--cel);color:var(--p);text-decoration:none" href="${esc(d.url_original)}" target="_blank" rel="noopener">Abrir en la Contraloría</a><button class="btn sm alt" id="sg">${sigo ? 'Dejar de seguir' : 'Seguir'}</button><button class="btn sm alt" id="ct">Copiar cita</button></div></div>
-  <div class="wrap"><div style="flex:1 1 640px;min-width:0" class="pane"><h2>Texto completo</h2><pre class="texto">${esc(d.texto) || 'La fuente no publica el texto de este dictamen.'}</pre></div>
-  <aside style="flex:0 0 390px;display:flex;flex-direction:column;gap:22px"><div class="pane"><div class="bar"><h2>Origen y verificación</h2><span class="tag ok">Guardado sin modificar</span></div>${kv('Fuente', 'Contraloría General de la República, Base de Dictámenes')}${kv('Enlace al original', `<a href="${esc(d.url_original)}" target="_blank" rel="noopener">Abrir dictamen en contraloria.cl</a>`)}${kv('Descargado', esc(new Date(d.descargado_en).toLocaleString('es-CL')))}${kv('Largo del texto', `${(d.largo_fuente ?? 0).toLocaleString('es-CL')} caracteres`)}${kv('Huella SHA-256', esc(d.texto_sha256 || ''))}<button class="btn sm" id="vh">Verificar huella ahora</button><div id="vr"></div><p class="small" style="margin:0">La huella se calcula aquí, en tu navegador, sobre el texto guardado. Si coincide, el texto no cambió desde la descarga. Para confirmar que coincide con la fuente, lee el original.</p></div>
-  <div class="pane"><h2>Mis notas, privadas</h2><label for="nt" style="position:absolute;left:-9999px">Notas</label><textarea id="nt" rows="6">${esc(nota?.texto || '')}</textarea><button class="btn sm" id="gn">Guardar nota</button><div id="nr"></div></div></aside></div>`;
-  bindTop();
-  document.getElementById('vh').onclick = async () => { const h = await sha256(d.texto || ''); const ok = h === d.texto_sha256; document.getElementById('vr').innerHTML = `<div class="msg ${ok ? 'ok' : ''}">${ok ? 'La huella coincide con la guardada al descargar.' : 'La huella NO coincide. Avisa al administrador.'}</div>`; };
-  document.getElementById('ct').onclick = async () => { const c = citaDe({ numero: d.numero, fecha: d.fecha, url: d.url_original }); try { await navigator.clipboard.writeText(c); alert('Cita copiada.'); } catch { prompt('Copia la cita:', c); } };
-  document.getElementById('sg').onclick = async (e) => { const b = e.target; if (sigo) { await sb.from('seguimientos').delete().eq('documento_id', id); } else { await sb.from('seguimientos').insert({ documento_id: id }); } sigo = !sigo; b.textContent = sigo ? 'Dejar de seguir' : 'Seguir'; };
-  document.getElementById('gn').onclick = async () => { const t = document.getElementById('nt').value; const { error: er } = await sb.from('notas').upsert({ documento_id: id, texto: t }, { onConflict: 'usuario,documento_id' }); document.getElementById('nr').innerHTML = `<div class="msg ${er ? '' : 'ok'}">${er ? esc(er.message) : 'Nota guardada. Solo tú la ves.'}</div>`; };
+  if (mio !== turno) return;
+  if (error || !d) return pintar('b', `<div class="ancho estado">${volver}<div class="nota" role="alert">${error ? 'No se pudo abrir el dictamen. Detalle: ' + esc(error.message) : 'Ese dictamen no existe o no está disponible para tu cuenta.'}</div></div>`);
+  const [rn, rs] = await Promise.all([
+    sb.from('notas').select('texto').eq('documento_id', id).maybeSingle(),
+    sb.from('seguimientos').select('documento_id').eq('documento_id', id).maybeSingle(),
+  ]);
+  if (mio !== turno) return;
+  let sigo = !!rs.data;
+  const texto = legible(d.texto);
+  const danado = texto.includes('�');
+  const huella = (d.texto_sha256 || '').match(/.{1,8}/g);
+  document.title = `Dictamen ${d.numero}, Buscador jurídico DAEM Galvarino`;
+
+  pintar('b', `<div class="cabecera"><div class="ancho">${volver}
+      <div class="fila"><span class="insignia fuente">Contraloría General de la República</span>${insigniaEstado(d.estado)}</div>
+      <h1>Dictamen ${esc(d.numero)}</h1><p class="cuando">${esc(flarga(d.fecha))}</p>${d.descriptores ? `<p class="materias">${esc(entidades(d.descriptores))}</p>` : ''}
+      <div class="fila acciones"><a class="btn" href="${url(d.url_original)}" target="_blank" rel="noopener">Abrir en la Contraloría${icono(I.fuera, 16)}</a><button class="btn sec" id="ct">Copiar cita</button><button class="btn sec" id="sg" aria-pressed="${sigo}">${sigo ? 'Dejar de seguir' : 'Seguir'}</button></div></div></div>
+    <div class="ancho ficha"><article class="hoja"><h2>Texto completo</h2>
+      ${danado ? '<div class="nota">En la descarga se perdieron tildes y eñes, que aparecen como un signo de interrogación. Para citar textualmente, usa el original de la Contraloría.</div>' : ''}
+      <div class="texto">${esc(texto) || 'La fuente no publica el texto de este dictamen.'}</div></article>
+    <aside>
+      <section class="bloque"><h2>Mis notas</h2><label for="nt" class="pequeno">Solo tú puedes verlas.</label>
+        <textarea class="campo" id="nt" rows="6" ${rn.error ? 'disabled' : ''}>${esc(rn.data?.texto || '')}</textarea>
+        <button class="btn" id="gn" ${rn.error ? 'disabled' : ''}>Guardar nota</button>
+        <div id="nr" role="status">${rn.error ? '<div class="nota">No se pudo leer tu nota. Recarga la página antes de escribir.</div>' : ''}</div></section>
+      <section class="bloque"><h2>Verificación de la copia</h2>
+        <p class="pequeno">Se calcula en tu navegador la huella SHA-256 del texto guardado. Si coincide, el texto no cambió desde la descarga. No asegura que sea idéntico al original.</p>
+        ${huella ? `<div class="huella" aria-label="Huella SHA-256">${huella.map((g) => `<span>${esc(g)}</span>`).join('')}</div>` : '<p class="pequeno">Este documento no tiene huella registrada.</p>'}
+        <button class="btn sec" id="vh" ${huella ? '' : 'disabled'}>Verificar huella</button><div id="vr" role="status"></div>
+        <dl class="datos"><dt>Fuente</dt><dd>Contraloría General de la República, Base de Dictámenes</dd><dt>Descargado</dt><dd>${esc(momento(d.descargado_en))}</dd><dt>Largo del texto en la fuente</dt><dd>${num(d.largo_fuente)} caracteres</dd></dl></section>
+    </aside></div>`);
+
+  $('#vh').onclick = async () => {
+    const ok = (await sha256(d.texto || '')) === d.texto_sha256;
+    $('#vr').innerHTML = `<div class="nota ${ok ? 'bien' : ''}">${ok ? 'La huella coincide con la guardada al descargar.' : 'La huella no coincide. Avisa al administrador.'}</div>`;
+  };
+  $('#ct').onclick = () => copiar(citaDe({ numero: d.numero, fecha: d.fecha, url: d.url_original }), 'Cita copiada');
+  $('#sg').onclick = async (ev) => {
+    const b = ev.currentTarget; b.disabled = true;
+    const { error: er } = sigo ? await sb.from('seguimientos').delete().eq('documento_id', id) : await sb.from('seguimientos').insert({ documento_id: id });
+    b.disabled = false;
+    if (er) return avisar('No se pudo cambiar el seguimiento');
+    sigo = !sigo; b.textContent = sigo ? 'Dejar de seguir' : 'Seguir'; b.setAttribute('aria-pressed', sigo);
+    avisar(sigo ? 'Siguiendo este dictamen' : 'Dejaste de seguir este dictamen');
+  };
+  $('#gn').onclick = async (ev) => {
+    const b = ev.currentTarget; b.disabled = true;
+    const nota = $('#nt').value, caja = $('#nr');
+    const { error: er } = await sb.from('notas').upsert({ documento_id: id, texto: nota }, { onConflict: 'usuario,documento_id' });
+    b.disabled = false;
+    caja.innerHTML = `<div class="nota ${er ? '' : 'bien'}">${er ? 'No se pudo guardar. Detalle: ' + esc(er.message) : 'Nota guardada.'}</div>`;
+  };
 }
 
-/* ---------- Estado ---------- */
+/* ---------- Estado del sistema ---------- */
 async function viewEstado() {
-  app.innerHTML = top('e') + '<div class="wrap"><div class="empty" style="flex:1">Cargando…</div></div>'; bindTop();
+  const mio = turno;
+  document.title = 'Estado del sistema, Buscador jurídico DAEM Galvarino';
+  const cabeza = '<h1>Estado del sistema</h1><p>Qué hay en la base y cómo resultaron las últimas descargas. La descarga corre sola cada noche y controla cantidad y huella en cada pasada.</p>';
+  pintar('e', `<div class="ancho estado">${cabeza}<div class="panel cargando" style="margin-top:24px" aria-label="Cargando"><span></span><span style="width:60%"></span></div></div>`);
   const { data: r, error } = await sb.rpc('resumen_estado');
-  if (error) { app.innerHTML = top('e') + `<div class="wrap"><div class="msg">${esc(error.message)}</div></div>`; return bindTop(); }
-  const max = Math.max(...r.por_anio.map((x) => x.n), 1);
-  const est = { al_dia: ['Al día', 'ok'], revisar: ['Revisar', 'warn'], fallo: ['Falló', 'warn'], en_curso: ['En curso', ''] };
-  app.innerHTML = top('e') + `<div class="wrap" style="flex-direction:column;align-items:stretch"><div><h1 style="font-size:32px">Estado del sistema</h1><p style="max-width:860px">Datos reales de la base. La descarga automática corre cada noche; los controles de cantidad y de huella se registran en cada pasada.</p></div>
-  <div class="row" style="gap:16px;align-items:stretch"><div class="kpi"><b>${Number(r.total).toLocaleString('es-CL')}</b><span>dictámenes guardados</span></div><div class="kpi"><b>${esc(fdate(r.mas_antiguo))}</b><span>el más antiguo</span></div><div class="kpi"><b>${esc(fdate(r.mas_reciente))}</b><span>el más reciente</span></div><div class="kpi"><b>${r.por_revisar}</b><span>descargas por revisar, últimos 7 días</span></div></div>
-  <div class="two"><div class="pane" style="flex:1 1 420px"><h2>Dictámenes por año</h2><div class="bars">${r.por_anio.map((x) => `<div class="br"><span>${x.anio}</span><i><u style="width:${(x.n / max) * 100}%"></u></i><span style="width:60px;text-align:right;font-weight:500">${x.n.toLocaleString('es-CL')}</span></div>`).join('')}</div></div>
-  <div class="pane" style="flex:1 1 520px"><h2>Últimas descargas</h2><table><tr><th>Inicio</th><th>Estado</th><th>Esperados</th><th>Guardados</th></tr>${r.descargas.map((d) => { const [t, c] = est[d.estado] || [d.estado, '']; return `<tr><td>${esc(new Date(d.inicio).toLocaleString('es-CL'))}</td><td><span class="tag ${c}">${t}</span></td><td>${d.esperados ?? '–'}</td><td>${d.guardados ?? '–'}</td></tr>`; }).join('')}</table></div></div></div>`;
+  if (mio !== turno) return;
+  if (error || !r) return pintar('e', `<div class="ancho estado">${cabeza}<div class="nota" role="alert" style="margin-top:24px">No se pudo leer el estado. Detalle: ${esc(error?.message || 'sin datos')}</div></div>`);
+  state.resumen = r;
+  const porAnio = r.por_anio || [], max = Math.max(...porAnio.map((x) => x.n), 1);
+  const est = { al_dia: ['Al día', 'bien'], revisar: ['Revisar', 'aviso'], fallo: ['Falló', 'aviso'], en_curso: ['En curso', ''] };
+  pintar('e', `<div class="ancho estado">${cabeza}
+    <div class="cifras oscuro"><div><b>${num(r.total)}</b><span>dictámenes guardados</span></div><div><b>${esc(fcorta(r.mas_antiguo))}</b><span>el más antiguo</span></div><div><b>${esc(fcorta(r.mas_reciente))}</b><span>el más reciente</span></div><div><b>${num(r.por_revisar)}</b><span>descargas por revisar en los últimos 7 días</span></div></div>
+    <section class="panel"><h2>Dictámenes por año</h2><ul class="grafico">${porAnio.map((x) => `<li><b>${num(x.n)}</b><i style="height:${(x.n / max) * 78}%"></i><span>${esc(x.anio)}</span></li>`).join('')}</ul></section>
+    <section class="panel"><h2>Últimas descargas</h2><div class="tabla" tabindex="0" role="region" aria-label="Últimas descargas"><table><thead><tr><th>Inicio</th><th>Fuente</th><th>Estado</th><th class="num">Esperados</th><th class="num">Guardados</th></tr></thead>
+    <tbody>${(r.descargas || []).map((d) => { const [t, c] = est[d.estado] || [d.estado, '']; return `<tr><td>${esc(momento(d.inicio))}</td><td>${esc(FUENTES[d.fuente] || d.fuente)}</td><td><span class="insignia ${c}">${esc(t)}</span></td><td class="num">${d.esperados != null ? num(d.esperados) : 'sin dato'}</td><td class="num">${d.guardados != null ? num(d.guardados) : 'sin dato'}</td></tr>`; }).join('') || '<tr><td colspan="5">Todavía no hay descargas registradas.</td></tr>'}</tbody></table></div></section></div>`);
 }
 
 /* ---------- Rutas ---------- */
+let ruta = '';
 function route() {
-  if (!state.session) return viewLogin();
-  const h = location.hash || '#/buscar';
-  if (h.startsWith('#/doc/')) return viewDoc(h.slice(6));
-  if (h.startsWith('#/estado')) return viewEstado();
-  return viewBuscar();
+  turno++;
+  if (!state.session) { ruta = ''; return viewLogin(); }
+  if (ruta === 'buscar') state.scroll = window.scrollY;
+  $$('dialog').forEach((d) => d.close());
+  const h = location.hash;
+  if (h.startsWith('#/doc/')) { ruta = 'doc'; window.scrollTo(0, 0); return viewDoc(decodeURIComponent(h.slice(6))); }
+  if (h.startsWith('#/estado')) { ruta = 'estado'; window.scrollTo(0, 0); return viewEstado(); }
+  ruta = 'buscar'; viewBuscar(); window.scrollTo(0, state.scroll);
 }
 async function iniciar(session) {
-  if (session && !OK.test(session.user?.email || '')) { loginMsg = { t: 'Esa cuenta no tiene acceso. Usa una cuenta @edugalvarino.cl o @galvarinochile.cl.' }; await sb.auth.signOut(); session = null; }
-  state.session = session; route();
+  if (session && !OK.test(session.user?.email || '')) {
+    avisoAcceso = 'Esa cuenta no tiene acceso. Usa una cuenta @edugalvarino.cl o @galvarinochile.cl.';
+    await sb.auth.signOut(); session = null;
+  }
+  if (!session) cerrarSesion();
+  state.session = session;
+  if (session) { avisoAcceso = null; enviadoA = ''; }
+  route();
 }
-window.addEventListener('hashchange', route);
-sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'TOKEN_REFRESHED') { if ((s?.user?.id || null) !== (state.session?.user?.id || null)) iniciar(s); } });
+window.addEventListener('hashchange', () => { if (state.session) route(); });
+// setTimeout: supabase-js no permite llamar a su API dentro del mismo aviso de sesión.
+sb.auth.onAuthStateChange((ev, s) => {
+  if (ev === 'INITIAL_SESSION') return;
+  if ((s?.user?.id || null) !== (state.session?.user?.id || null)) setTimeout(() => iniciar(s), 0);
+  else if (s) state.session = s;
+});
 const { data: { session } } = await sb.auth.getSession();
+if (!session && enlaceFallido) avisoAcceso = 'El enlace venció o ya se usó. Pide uno nuevo.';
 iniciar(session);
 </script>
 </body>
