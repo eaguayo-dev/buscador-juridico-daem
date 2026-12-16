@@ -241,6 +241,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .recientes .lista>li{padding:14px 18px}
 
 /* Secciones */
+.menu a.solo-icono{padding:0 12px}
+.hay{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:20px 0 0;padding:16px 18px;background:var(--blanco);border:1px solid var(--linea);border-radius:12px}
+.hay b{display:block;font-family:var(--titulo);font-size:22px;font-weight:600;color:var(--petroleo)}
+.hay span{font-size:13.5px}
+.falta{margin-top:12px}
 .pagina{max-width:900px}
 .pagina>.opciones{margin:20px 0}
 .pagina>.lista,.pagina>.vacio{margin-top:20px}
@@ -351,7 +356,7 @@ const flarga = (d) => { if (!d) return 'Sin fecha'; const [a, m, dia] = d.split(
 const momento = (d) => (d ? new Date(d).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin dato');
 const insigniaEstado = (e) => (e ? `<span class="insignia">${esc(e)}</span>` : '<span class="insignia aviso">Estado por cargar</span>');
 const icono = (p, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const I = { lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', atras: '<path d="m15 6-6 6 6 6"/>', cerrar: '<path d="M6 6l12 12M18 6 6 18"/>', fuera: '<path d="M8 16 17 7M9 7h8v8"/>' };
+const I = { ayuda: '<circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4.2"/><path d="M12 17.6h.01"/>', lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', atras: '<path d="m15 6-6 6 6 6"/>', cerrar: '<path d="M6 6l12 12M18 6 6 18"/>', fuera: '<path d="M8 16 17 7M9 7h8v8"/>' };
 const logo = (ancho) => `<img src="logo.png" width="${ancho}" height="${Math.round(ancho * 128 / 380)}" alt="DAEM Galvarino, Departamento de Educación Municipal">`;
 
 let relojAviso;
@@ -396,7 +401,7 @@ function barra(activa) {
   const e = state.session?.user?.email || '';
   const item = (h, t, k) => `<a href="${h}" ${activa === k ? 'aria-current="page"' : ''}>${t}</a>`;
   return `<header class="barra"><div class="ancho"><a class="marca" href="#/buscar">${logo(150)}<span>Buscador jurídico</span></a>
-    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b')}${item('#/mios', 'Mis dictámenes', 'm')}${item('#/novedades', 'Novedades', 'n')}${item('#/ayuda', 'Ayuda', 'a')}${state.revisor ? item('#/estado', 'Estado del sistema', 'e') : ''}</nav>
+    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b')}${item('#/mios', 'Mis dictámenes', 'm')}${item('#/novedades', 'Novedades', 'n')}<a href="#/ayuda" class="solo-icono" title="Ayuda" aria-label="Ayuda" ${activa === 'a' ? 'aria-current="page"' : ''}>${icono(I.ayuda, 22)}</a>${state.revisor ? item('#/estado', 'Estado del sistema', 'e') : ''}</nav>
     <div class="cuenta"><span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
 }
 function pintar(activa, cuerpo) {
@@ -834,6 +839,14 @@ async function viewMios(filtro = 'todos') {
   $$('[data-ver]').forEach((b) => (b.onclick = () => { turno++; viewMios(b.dataset.ver); }));
 }
 
+function queHay() {
+  const r = state.resumen;
+  if (!r?.por_anio?.length) return '';
+  const actual = r.por_anio.filter((x) => x.anio != null).at(-1);
+  return `<div class="hay"><div><b>${num(actual.n)}</b><span>dictámenes de ${actual.anio}</span></div><div><b>${esc(fcorta(r.mas_reciente))}</b><span>fecha del más reciente</span></div><div><b>${esc(fcorta(r.ultima_descarga))}</b><span>última actualización</span></div></div>
+    <div class="nota falta"><b>Lo que todavía no está:</b> dictámenes anteriores a 2016, y las fuentes Poder Judicial, Ley Chile de la BCN y Dirección del Trabajo. Si no encuentras algo de esos, búscalo en su sitio oficial.</div>`;
+}
+
 async function viewNovedades(materia = '') {
   const mio = turno;
   document.title = 'Novedades, Buscador jurídico DAEM Galvarino';
@@ -842,12 +855,13 @@ async function viewNovedades(materia = '') {
   const [r, m] = await Promise.all([
     sb.rpc('buscar_con_filtros', { q: '', materias: materia ? [materia] : null, orden: 'fecha', lim: 25 }),
     state.materias ? { data: state.materias } : sb.rpc('materias_frecuentes', { lim: 300 }),
+    cargarResumen(),
   ]);
   if (mio !== turno) return;
   if (r.error) return pintar('n', `<div class="ancho estado pagina">${cabeza}${falla(r.error)}</div>`);
   if (m.data) state.materias = m.data;
   const opciones = (state.materias || []).slice(0, 10).map((x) => x.materia);
-  pintar('n', `<div class="ancho estado pagina">${cabeza}
+  pintar('n', `<div class="ancho estado pagina">${cabeza}${queHay()}
     <div class="opciones" role="group" aria-label="Materia">${['', ...opciones].map((x) => `<button type="button" class="opcion" data-materia="${esc(x)}" aria-pressed="${x === materia}">${x ? esc(entidades(x)) : 'Todas'}</button>`).join('')}</div>
     ${r.data.length ? `<ol class="lista">${r.data.map((d) => tarjeta(d)).join('')}</ol>` : '<div class="vacio"><p>No hay dictámenes para esa materia.</p></div>'}</div>`);
   $$('[data-materia]').forEach((b) => (b.onclick = () => { turno++; viewNovedades(b.dataset.materia); }));
