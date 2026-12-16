@@ -525,20 +525,28 @@ function selectorAnios() {
 }
 const cuantos = () => { const f = state.sel; return [f.anios, f.meses, f.tipos, f.materias, f.mios].reduce((n, l) => n + (l.length ? 1 : 0), 0) + (f.frase ? 1 : 0) + (f.sin ? 1 : 0); };
 const opcion = (grupo, valor, texto, etiqueta) => `<button type="button" class="opcion" data-grupo="${grupo}" data-valor="${esc(valor)}" aria-pressed="${state.sel[grupo].includes(grupo === 'meses' ? Number(valor) : valor)}"${etiqueta ? ` aria-label="${etiqueta}"` : ''}>${texto}</button>`;
+// Materias que más usa un departamento de educación, fijadas arriba de la lista.
+const EDUCACION = ['estatuto docente', 'docentes', 'docente', 'titularidad docente', 'asistentes de la educación', 'asistente de la educación', 'profesionales de la educación', 'sistema de desarrollo profesional docente', 'subvenciones educacionales', 'daem'];
+const botonMateria = (m) => `<li><button type="button" data-grupo="materias" data-valor="${esc(m.materia)}" aria-pressed="${state.sel.materias.includes(m.materia)}"><i aria-hidden="true"></i><span>${esc(entidades(m.materia))}</span>${m.n ? `<small>${num(m.n)}</small>` : ''}</button></li>`;
+function educacionHTML() {
+  const cuenta = new Map((todasMaterias || state.materias || []).map((m) => [m.materia, m.n]));
+  return EDUCACION.map((materia) => botonMateria({ materia, n: cuenta.get(materia) })).join('');
+}
 function materiasHTML() {
   if (!state.materias) return '<li class="pequeno" style="padding:8px">Cargando materias</li>';
   const llano = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const busca = llano(state.filtroMateria.trim());
   const elegidas = state.sel.materias;
-  const resto = state.materias.filter((m) => !elegidas.includes(m.materia) && llano(m.materia).includes(busca));
-  const lista = [...elegidas.map((e) => state.materias.find((m) => m.materia === e) || { materia: e }), ...resto.slice(0, 40)];
+  const resto = state.materias.filter((m) => !elegidas.includes(m.materia) && !EDUCACION.includes(m.materia) && llano(m.materia).includes(busca));
+  const lista = [...elegidas.filter((e) => !EDUCACION.includes(e)).map((e) => state.materias.find((m) => m.materia === e) || { materia: e }), ...resto.slice(0, 40)];
   if (!lista.length) return '<li class="pequeno" style="padding:8px">No está entre las materias más frecuentes. Escríbela en el buscador de arriba.</li>';
-  return lista.map((m) => `<li><button type="button" data-grupo="materias" data-valor="${esc(m.materia)}" aria-pressed="${elegidas.includes(m.materia)}"><i aria-hidden="true"></i><span>${esc(entidades(m.materia))}</span>${m.n ? `<small>${num(m.n)}</small>` : ''}</button></li>`).join('');
+  return lista.map(botonMateria).join('');
 }
 function filtrosHTML() {
   const f = state.sel;
   return `<div class="grupo"><h2>Mis dictámenes</h2><div class="opciones">${MIOS.map(([k, t]) => opcion('mios', k, t)).join('')}</div></div>
-    <div class="grupo"><h2><label for="fm">Materias</label></h2><input class="campo" id="fm" value="${esc(state.filtroMateria)}" placeholder="Buscar materia" autocomplete="off"><ul class="materias-lista" id="ml">${materiasHTML()}</ul></div>
+    <div class="grupo"><h2>Educación</h2><ul class="materias-lista" id="edu">${educacionHTML()}</ul></div>
+    <div class="grupo"><h2><label for="fm">Otras materias</label></h2><input class="campo" id="fm" value="${esc(state.filtroMateria)}" placeholder="Buscar materia" autocomplete="off"><ul class="materias-lista" id="ml">${materiasHTML()}</ul></div>
     <div class="grupo"><h2>Años</h2><div class="anios" id="anios">${selectorAnios()}</div></div>
     <div class="grupo"><h2>Meses</h2><div class="opciones meses">${MESES.map((m, i) => opcion('meses', i + 1, m.slice(0, 3), m)).join('')}</div></div>
     <div class="grupo"><h2>Tipo de número</h2><div class="opciones">${TIPOS.map(([k, t]) => opcion('tipos', k, t)).join('')}</div></div>
@@ -628,6 +636,7 @@ async function cargarTodasMaterias() {
   pidiendoMaterias = false;
   if (!data) return;
   todasMaterias = data.map(([materia, n]) => ({ materia, n, busca: ' ' + llano(entidades(materia)) }));
+  const edu = $('#edu'); if (edu) edu.innerHTML = educacionHTML();
   const q = $('#q'); if (q && document.activeElement === q) sugerir(q.value);
 }
 function cerrarSugerencias() { const c = $('#sug'); if (c) c.hidden = true; }
