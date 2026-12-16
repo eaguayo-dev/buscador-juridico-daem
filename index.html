@@ -258,6 +258,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .recientes .lista+h3{margin-top:20px}
 .recientes .lista>li{padding:14px 18px}
 
+.paginas{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0;font-size:14px;font-weight:700}
+
 /* Secciones */
 .hay{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:20px 0 0;padding:16px 18px;background:var(--blanco);border:1px solid var(--linea);border-radius:12px}
 .hay b{display:block;font-family:var(--titulo);font-size:22px;font-weight:600;color:var(--petroleo)}
@@ -342,7 +344,7 @@ const FUENTES = { cgr: 'Contraloría', pj: 'Poder Judicial', bcn: 'Ley Chile, BC
 const DISPONIBLES = ['cgr'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const TIPOS = [['E', 'E'], ['D', 'D'], ['OF', 'OF'], ['', 'Sin letra'], ['IN', 'IN']];
-const CANTIDADES = [10, 25, 50, 100];
+const CANTIDADES = [5, 10, 25, 50, 100];
 const MIOS = [['seguidos', 'Que sigo'], ['notas', 'Con mi nota'], ['marcados', 'Marcados']];
 const EJEMPLOS = ['prórroga de contrata docente en enero y febrero', 'feriado legal de asistentes de la educación', 'bonificación por retiro voluntario', 'fuero maternal en contratos a plazo fijo'];
 
@@ -401,7 +403,7 @@ async function copiar(texto, listo) {
 /* ---------- Estado de la interfaz ---------- */
 const leerMarcas = () => { try { return JSON.parse(localStorage.getItem('marcas')) || []; } catch { return []; } };
 const leerCantidad = () => { const n = Number(localStorage.getItem('cantidad')); return CANTIDADES.includes(n) ? n : 25; };
-const inicial = () => ({ q: '', cantidad: leerCantidad(), sel: { anios: [], modo: 'sueltos', ancla: null, meses: [], tipos: [], materias: [], mios: [], frase: '', sin: '' }, filtroMateria: '', abiertos: false, orden: 'relevancia', res: [], total: 0, buscado: false, cargando: false, error: '' });
+const inicial = () => ({ q: '', cantidad: leerCantidad(), sel: { anios: [], modo: 'sueltos', ancla: null, meses: [], tipos: [], materias: [], mios: [], frase: '', sin: '' }, filtroMateria: '', abiertos: false, orden: 'relevancia', desplaz: 0, res: [], total: 0, buscado: false, cargando: false, error: '' });
 const state = { session: null, revisor: false, resumen: null, materias: null, marks: [], scroll: 0, ...inicial() };
 const claveVistos = () => 'vistos:' + (state.session?.user?.id || '');
 const leerVistos = () => { try { return JSON.parse(localStorage.getItem(claveVistos())) || []; } catch { return []; } };
@@ -537,8 +539,15 @@ function resultadosHTML() {
   if (state.error && !state.res.length) return `<div class="nota" role="alert">No se pudo buscar. Vuelve a intentarlo. Detalle: ${esc(state.error)}</div>`;
   if (!state.buscado) return `${recientesHTML()}<div class="vacio"><h3>Escribe el problema como lo contarías</h3><p>La búsqueda recorre el texto completo de cada dictamen. Puedes partir por una de estas consultas:</p><div class="ejemplos">${EJEMPLOS.map((e) => `<button type="button" data-ejemplo="${esc(e)}">${icono(I.lupa, 16)}${esc(e)}</button>`).join('')}</div></div>`;
   if (!state.res.length) return `<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${cuantos() ? ' o quita algún filtro' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p></div>`;
-  const mas = state.res.length < state.total ? `<div class="mas"><button class="btn sec" id="mas" ${state.cargando ? 'disabled' : ''}>${state.cargando ? 'Cargando' : 'Cargar más resultados'}</button></div>` : '';
-  return `<ol class="lista">${state.res.map(fila).join('')}</ol>${mas}`;
+  const paginas = paginasHTML();
+  return `${paginas}<ol class="lista">${state.res.map(fila).join('')}</ol>${paginas}`;
+}
+// Flechas para recorrer todos los resultados de a una página.
+function paginasHTML() {
+  const total = Number(state.total), desde = state.desplaz + 1, hasta = state.desplaz + state.res.length;
+  if (total <= state.res.length && !state.desplaz) return '';
+  const flecha = (ir, nombre, giro, activa) => `<button type="button" class="btn sec chico" data-ir="${ir}" aria-label="${nombre}" title="${nombre}" ${activa && !state.cargando ? '' : 'disabled'}><span style="display:flex;transform:rotate(${giro}deg)">${icono(I.atras, 18)}</span></button>`;
+  return `<nav class="paginas" aria-label="Páginas de resultados">${flecha(Math.max(0, state.desplaz - state.cantidad), 'Página anterior', 0, state.desplaz > 0)}<span>${state.cargando ? 'Cargando' : `${num(desde)} a ${num(hasta)} de ${num(total)}`}</span>${flecha(state.desplaz + state.cantidad, 'Página siguiente', 180, hasta < total)}</nav>`;
 }
 const titulo = () => (state.buscado && !state.error && !(state.cargando && !state.res.length) ? `${num(state.total)} resultado${Number(state.total) === 1 ? '' : 's'}` : 'Resultados');
 
@@ -746,7 +755,10 @@ function enlazarLista() {
     cambiarMarcas(state.marks.some((m) => m.id === r.id) ? state.marks.filter((m) => m.id !== r.id) : [...state.marks, { id: r.id, numero: r.numero, fecha: r.fecha, url: r.url_original }]);
     $(`[data-marcar="${b.dataset.marcar}"]`)?.focus();
   }));
-  const mas = $('#mas', l); if (mas) mas.onclick = () => buscar(state.res.length);
+  $$('[data-ir]', l).forEach((b) => (b.onclick = async () => {
+    await buscar(Number(b.dataset.ir));
+    $('#cnt')?.scrollIntoView({ block: 'start' });
+  }));
 }
 function enlazarMarcados() {
   $$('[data-quitar]').forEach((b) => (b.onclick = () => { cambiarMarcas(state.marks.filter((m) => String(m.id) !== b.dataset.quitar)); }));
@@ -773,10 +785,10 @@ async function idsMios() {
   }
   return [...ids];
 }
-async function buscar(desplaz) {
+async function buscar(desplaz = 0) {
   const mia = ++consulta;
   Object.assign(state, { cargando: true, buscado: true, error: '' });
-  if (!desplaz) { state.res = []; state.total = 0; }
+  if (!desplaz) { state.res = []; state.total = 0; state.desplaz = 0; }
   refrescarResultados();
   const f = state.sel, o = (l) => (l.length ? l : null);
   let data, error;
@@ -787,10 +799,11 @@ async function buscar(desplaz) {
   state.cargando = false;
   if (error) {
     state.error = error.message;
-    if (desplaz) avisar('No se pudieron cargar más resultados');
+    if (desplaz) avisar('No se pudo cambiar de página');
   } else {
     state.total = data[0]?.total ?? (desplaz ? state.total : 0);
-    state.res = desplaz ? state.res.concat(data) : data;
+    state.res = data;
+    state.desplaz = desplaz;
   }
   refrescarResultados();
 }
