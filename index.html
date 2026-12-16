@@ -93,6 +93,7 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .cuerpo{display:grid;grid-template-columns:288px minmax(0,1fr);gap:32px;align-items:start;padding-top:28px;padding-bottom:72px}
 .lateral{display:flex;flex-direction:column;gap:28px}
 #marcados:empty{display:none}
+.lateral .limpiar{align-self:flex-start}
 .lateral h2{font-size:15px;margin-bottom:10px}
 .fuentes{list-style:none;margin:0;padding:0;background:var(--blanco);border:1px solid var(--linea);border-radius:10px}
 .fuentes li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;font-size:15px}
@@ -101,6 +102,29 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .marcador{display:inline-flex;align-items:center;gap:10px}
 .marcador i{width:10px;height:10px;border-radius:3px;background:var(--petroleo)}
 .fuentes li:not(.activa) i{background:none;border:1.5px dashed var(--borde)}
+
+/* Filtros */
+.filtros{display:flex;flex-direction:column;gap:24px}
+.abrir-filtros{display:none}
+.grupo h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.opciones{display:flex;flex-wrap:wrap;gap:6px}
+.opcion{min-height:34px;padding:0 11px;border:1px solid var(--linea);border-radius:6px;background:var(--blanco);font-size:14px}
+.opcion:hover{border-color:var(--petroleo)}
+.opcion[aria-pressed=true]{background:var(--petroleo);border-color:var(--petroleo);color:var(--blanco);font-weight:700}
+.meses{display:grid;grid-template-columns:repeat(4,1fr)}
+.meses .opcion{padding:0}
+.campo{width:100%;min-height:42px;padding:0 12px;border:1px solid var(--borde);border-radius:8px;background:var(--blanco);font:inherit;font-size:14.5px;color:var(--negro)}
+.palabras label{display:block;font-size:13.5px;font-weight:700;margin:8px 0 4px}
+.materias-lista{list-style:none;margin:8px 0 0;padding:4px;max-height:252px;overflow:auto;background:var(--blanco);border:1px solid var(--linea);border-radius:10px}
+.materias-lista button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border:0;border-radius:6px;background:none;text-align:left;font-size:14px;line-height:1.35}
+.materias-lista button:hover{background:var(--celeste-2)}
+.materias-lista i{flex:none;width:15px;height:15px;border:1.5px solid var(--borde);border-radius:4px}
+.materias-lista [aria-pressed=true]{font-weight:700}
+.materias-lista [aria-pressed=true] i{background:var(--petroleo);border-color:var(--petroleo);box-shadow:inset 0 0 0 2.5px var(--blanco)}
+.materias-lista span{flex:1}
+.materias-lista small{font-size:12px;font-weight:400}
+.modo{margin-bottom:8px}
+.atajos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 
 /* Selector de años */
 .anios{background:var(--blanco);border:1px solid var(--linea);border-radius:10px;padding:14px 12px 12px}
@@ -243,6 +267,8 @@ dialog::backdrop{background:rgba(6,40,47,.6)}
   .fecha b,.fecha span{font-size:14px}
   .panel{padding:18px 14px}
   .lateral{gap:18px}
+  .abrir-filtros{display:inline-flex}
+  .filtros:not(.abiertos){display:none}
   .fuentes{display:flex;flex-wrap:wrap;gap:8px;background:none;border:0}
   .fuentes li,.fuentes li+li{background:var(--blanco);border:1px solid var(--linea);border-radius:8px;padding:6px 10px;font-size:14px}
   .cifras div{padding:14px 16px}
@@ -268,6 +294,8 @@ const OK = /@(edugalvarino\.cl|galvarinochile\.cl)$/i;
 const FUENTES = { cgr: 'Contraloría', pj: 'Poder Judicial', bcn: 'Ley Chile, BCN', dt: 'Dirección del Trabajo' };
 const DISPONIBLES = ['cgr'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const TIPOS = [['E', 'E'], ['D', 'D'], ['OF', 'OF'], ['', 'Sin letra'], ['IN', 'IN']];
+const MIOS = [['seguidos', 'Que sigo'], ['notas', 'Con mi nota'], ['marcados', 'Marcados']];
 const EJEMPLOS = ['prórroga de contrata docente en enero y febrero', 'feriado legal de asistentes de la educación', 'bonificación por retiro voluntario', 'fuero maternal en contratos a plazo fijo'];
 
 const LOGO_GOOGLE = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6C44.4 38.04 46.98 31.89 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.5 14.5 0 0 1 9.76 24c0-1.59.28-3.14.76-4.59l-7.98-6.19A23.94 23.94 0 0 0 0 24c0 3.86.92 7.5 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
@@ -324,8 +352,8 @@ async function copiar(texto, listo) {
 
 /* ---------- Estado de la interfaz ---------- */
 const leerMarcas = () => { try { return JSON.parse(localStorage.getItem('marcas')) || []; } catch { return []; } };
-const inicial = () => ({ q: '', desde: null, hasta: null, ancla: null, orden: 'relevancia', res: [], total: 0, buscado: false, cargando: false, error: '' });
-const state = { session: null, resumen: null, marks: leerMarcas(), scroll: 0, ...inicial() };
+const inicial = () => ({ q: '', sel: { anios: [], modo: 'sueltos', ancla: null, meses: [], tipos: [], materias: [], mios: [], frase: '', sin: '' }, filtroMateria: '', abiertos: false, orden: 'relevancia', res: [], total: 0, buscado: false, cargando: false, error: '' });
+const state = { session: null, resumen: null, materias: null, marks: leerMarcas(), scroll: 0, ...inicial() };
 const guardarMarcas = () => localStorage.setItem('marcas', JSON.stringify(state.marks));
 let avisoAcceso = null;
 let turno = 0; // descarta respuestas de una pantalla que ya no está
@@ -342,7 +370,7 @@ function pintar(activa, cuerpo) {
   app.innerHTML = barra(activa) + `<main>${cuerpo}</main>`;
   $('#salir').onclick = async () => { await sb.auth.signOut(); cerrarSesion(); route(); };
 }
-function cerrarSesion() { state.session = null; state.resumen = null; Object.assign(state, inicial()); $$('dialog').forEach((d) => d.close()); }
+function cerrarSesion() { state.session = null; state.resumen = null; state.materias = null; Object.assign(state, inicial()); $$('dialog').forEach((d) => d.close()); }
 
 /* ---------- Acceso ---------- */
 function viewLogin() {
@@ -372,11 +400,43 @@ function anios() {
 }
 function selectorAnios() {
   const lista = anios(), max = Math.max(...lista.map((x) => x.n || 0), 1);
-  const primero = lista[0].anio, ultimo = lista[lista.length - 1].anio;
-  const desde = state.desde ?? primero, hasta = state.hasta ?? ultimo;
-  return `<div class="columnas" role="group" aria-label="Años incluidos">${lista.map((x) => `<button type="button" data-anio="${x.anio}" aria-pressed="${x.anio >= desde && x.anio <= hasta}" aria-label="${x.anio}${x.n != null ? `, ${num(x.n)} dictámenes` : ''}" title="${x.anio}${x.n != null ? `: ${num(x.n)}` : ''}"><i style="height:${x.n != null ? Math.round((x.n / max) * 80) : 60}px"></i><span aria-hidden="true">${String(x.anio).slice(2)}</span></button>`).join('')}</div>
-    <div class="tramo"><b>${desde === hasta ? desde : `${desde} a ${hasta}`}</b>${state.desde != null ? '<button type="button" class="enlace" id="todos">Todos los años</button>' : ''}</div>
-    <p class="pista">${state.ancla != null ? 'Elige otro año para formar un tramo.' : 'Elige un año, o dos para un tramo.'}</p>`;
+  const { anios: marcadosA, modo, ancla } = state.sel;
+  const todos = !marcadosA.length;
+  const texto = todos ? `${lista[0].anio} a ${lista.at(-1).anio}` : marcadosA.length > 2 && marcadosA.at(-1) - marcadosA[0] === marcadosA.length - 1 ? `${marcadosA[0]} a ${marcadosA.at(-1)}` : marcadosA.join(', ');
+  const modos = [['sueltos', 'Años sueltos'], ['tramo', 'Un tramo']].map(([v, t]) => `<button type="button" data-modo="${v}" aria-pressed="${modo === v}">${t}</button>`).join('');
+  return `<div class="segmento modo" role="group" aria-label="Forma de elegir años">${modos}</div>
+    <div class="columnas" role="group" aria-label="Años incluidos">${lista.map((x) => `<button type="button" data-anio="${x.anio}" aria-pressed="${todos || marcadosA.includes(x.anio)}" aria-label="${x.anio}${x.n != null ? `, ${num(x.n)} dictámenes` : ''}" title="${x.anio}${x.n != null ? `: ${num(x.n)}` : ''}"><i style="height:${x.n != null ? Math.round((x.n / max) * 80) : 60}px"></i><span aria-hidden="true">${String(x.anio).slice(2)}</span></button>`).join('')}</div>
+    <div class="tramo"><b>${texto}</b></div>
+    <p class="pista">${modo === 'sueltos' ? 'Marca los años que quieras.' : ancla != null ? 'Elige el año final del tramo.' : 'Elige el año inicial y luego el final.'}</p>
+    <div class="atajos"><button type="button" class="opcion" data-ultimos="1">Este año</button><button type="button" class="opcion" data-ultimos="3">Últimos 3</button><button type="button" class="opcion" data-ultimos="0">Todos</button></div>`;
+}
+const cuantos = () => { const f = state.sel; return [f.anios, f.meses, f.tipos, f.materias, f.mios].reduce((n, l) => n + (l.length ? 1 : 0), 0) + (f.frase ? 1 : 0) + (f.sin ? 1 : 0); };
+const opcion = (grupo, valor, texto, etiqueta) => `<button type="button" class="opcion" data-grupo="${grupo}" data-valor="${esc(valor)}" aria-pressed="${state.sel[grupo].includes(grupo === 'meses' ? Number(valor) : valor)}"${etiqueta ? ` aria-label="${etiqueta}"` : ''}>${texto}</button>`;
+function materiasHTML() {
+  if (!state.materias) return '<li class="pequeno" style="padding:8px">Cargando materias</li>';
+  const llano = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const busca = llano(state.filtroMateria.trim());
+  const elegidas = state.sel.materias;
+  const resto = state.materias.filter((m) => !elegidas.includes(m.materia) && llano(m.materia).includes(busca));
+  const lista = [...elegidas.map((e) => state.materias.find((m) => m.materia === e) || { materia: e }), ...resto.slice(0, 40)];
+  if (!lista.length) return '<li class="pequeno" style="padding:8px">No está entre las materias más frecuentes. Escríbela en el buscador de arriba.</li>';
+  return lista.map((m) => `<li><button type="button" data-grupo="materias" data-valor="${esc(m.materia)}" aria-pressed="${elegidas.includes(m.materia)}"><i aria-hidden="true"></i><span>${esc(entidades(m.materia))}</span>${m.n ? `<small>${num(m.n)}</small>` : ''}</button></li>`).join('');
+}
+function filtrosHTML() {
+  const f = state.sel;
+  return `<div class="grupo"><h2>Mis dictámenes</h2><div class="opciones">${MIOS.map(([k, t]) => opcion('mios', k, t)).join('')}</div></div>
+    <div class="grupo"><h2><label for="fm">Materias</label></h2><input class="campo" id="fm" value="${esc(state.filtroMateria)}" placeholder="Buscar materia" autocomplete="off"><ul class="materias-lista" id="ml">${materiasHTML()}</ul></div>
+    <div class="grupo"><h2>Años</h2><div class="anios" id="anios">${selectorAnios()}</div></div>
+    <div class="grupo"><h2>Meses</h2><div class="opciones meses">${MESES.map((m, i) => opcion('meses', i + 1, m.slice(0, 3), m)).join('')}</div></div>
+    <div class="grupo"><h2>Tipo de número</h2><div class="opciones">${TIPOS.map(([k, t]) => opcion('tipos', k, t)).join('')}</div></div>
+    <div class="grupo palabras"><h2>Palabras</h2><label for="ff">Frase exacta</label><input class="campo" id="ff" data-palabra="frase" value="${esc(f.frase)}" autocomplete="off"><label for="fs">Que no aparezca</label><input class="campo" id="fs" data-palabra="sin" value="${esc(f.sin)}" autocomplete="off">${f.sin && !f.frase && !state.q ? '<p class="pista">Para excluir palabras, escribe también qué buscar.</p>' : ''}</div>`;
+}
+function panelHTML() {
+  const n = cuantos();
+  return `<button type="button" class="btn sec abrir-filtros" id="af" aria-expanded="${state.abiertos}">Filtros${n ? ` (${n})` : ''}</button>
+    ${n ? '<button type="button" class="enlace limpiar" id="lf">Quitar todos los filtros</button>' : ''}
+    <div class="filtros ${state.abiertos ? 'abiertos' : ''}">${filtrosHTML()}
+    <div><h2>Fuentes</h2><ul class="fuentes">${Object.entries(FUENTES).map(([k, t]) => `<li class="${DISPONIBLES.includes(k) ? 'activa' : ''}"><span class="marcador"><i aria-hidden="true"></i>${t}</span>${DISPONIBLES.includes(k) ? '' : '<span class="insignia">Pronto</span>'}</li>`).join('')}</ul></div></div>`;
 }
 function marcadosHTML() {
   const n = state.marks.length;
@@ -390,15 +450,15 @@ function fila(r) {
   const [a, m, d] = (r.fecha || '').split('-');
   return `<li><div class="fecha">${r.fecha ? `<b>${Number(d)} ${MESES[m - 1].slice(0, 3)}</b><span>${a}</span>` : '<span>Sin fecha</span>'}</div>
     <article><div class="fila"><h3><a href="#/doc/${esc(r.id)}">Dictamen ${esc(r.numero)}</a></h3><span class="insignia fuente">${esc(FUENTES[r.fuente] || r.fuente)}</span>${insigniaEstado(r.estado)}</div>
-    <p class="extracto">${extracto(r.extracto)}</p>${r.descriptores ? `<p class="materias">${esc(entidades(r.descriptores))}</p>` : ''}
-    <div class="pie"><div class="medida"><span>Coincidencia ${esc(r.coincidencia)}%</span><i aria-hidden="true"><u style="width:${Math.min(100, Number(r.coincidencia) || 0)}%"></u></i></div>
+    <p class="extracto">${extracto(r.coincidencia == null ? legible(String(r.extracto ?? '').replace(/<[^>]*$/, '')) : r.extracto)}</p>${r.descriptores ? `<p class="materias">${esc(entidades(r.descriptores))}</p>` : ''}
+    <div class="pie">${r.coincidencia == null ? '<span></span>' : `<div class="medida"><span>Coincidencia ${esc(r.coincidencia)}%</span><i aria-hidden="true"><u style="width:${Math.min(100, Number(r.coincidencia) || 0)}%"></u></i></div>`}
     <button class="btn chico ${marcado ? '' : 'sec'}" data-marcar="${esc(r.id)}" aria-pressed="${marcado}">${marcado ? 'Marcado' : 'Marcar'}<span class="oculto"> dictamen ${esc(r.numero)}</span></button></div></article></li>`;
 }
 function resultadosHTML() {
   if (state.cargando && !state.res.length) return `<div class="vacio cargando" aria-label="Buscando">${'<span style="width:30%"></span><span></span><span style="width:80%;margin-bottom:28px"></span>'.repeat(3)}</div>`;
   if (state.error && !state.res.length) return `<div class="nota" role="alert">No se pudo buscar. Vuelve a intentarlo. Detalle: ${esc(state.error)}</div>`;
   if (!state.buscado) return `<div class="vacio"><h3>Escribe el problema como lo contarías</h3><p>La búsqueda recorre el texto completo de cada dictamen. Puedes partir por una de estas consultas:</p><div class="ejemplos">${EJEMPLOS.map((e) => `<button type="button" data-ejemplo="${esc(e)}">${icono(I.lupa, 16)}${esc(e)}</button>`).join('')}</div></div>`;
-  if (!state.res.length) return `<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${state.desde != null ? ' o incluye todos los años' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p></div>`;
+  if (!state.res.length) return `<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${cuantos() ? ' o quita algún filtro' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p></div>`;
   const mas = state.res.length < state.total ? `<div class="mas"><button class="btn sec" id="mas" ${state.cargando ? 'disabled' : ''}>${state.cargando ? 'Cargando' : 'Cargar más resultados'}</button></div>` : '';
   return `<ol class="lista">${state.res.map(fila).join('')}</ol>${mas}`;
 }
@@ -412,8 +472,7 @@ function viewBuscar() {
     <p class="ayuda">Usa comillas para una frase exacta y un guion delante de una palabra para excluirla.</p></div></div>
     <div class="ancho cuerpo"><aside class="lateral" aria-label="Filtros">
       <div id="marcados">${marcadosHTML()}</div>
-      <div><h2>Fuentes</h2><ul class="fuentes">${Object.entries(FUENTES).map(([k, t]) => `<li class="${DISPONIBLES.includes(k) ? 'activa' : ''}"><span class="marcador"><i aria-hidden="true"></i>${t}</span>${DISPONIBLES.includes(k) ? '' : '<span class="insignia">Pronto</span>'}</li>`).join('')}</ul></div>
-      <div><h2>Años</h2><div class="anios" id="anios">${selectorAnios()}</div></div>
+      <div id="panel" style="display:contents">${panelHTML()}</div>
     </aside>
     <section class="resultados" aria-labelledby="cnt"><div class="encabezado"><h2 id="cnt" aria-live="polite">${titulo()}</h2><div class="segmento" role="group" aria-label="Ordenar">${orden('relevancia', 'Relevancia')}${orden('fecha', 'Más recientes')}</div></div>
     <div id="lst">${resultadosHTML()}</div></section></div>`);
@@ -422,40 +481,74 @@ function viewBuscar() {
   $$('[data-orden]').forEach((b) => (b.onclick = () => {
     state.orden = b.dataset.orden;
     $$('[data-orden]').forEach((x) => x.setAttribute('aria-pressed', x === b));
-    if (state.q) buscar(0);
+    if (state.q || cuantos()) buscar(0);
   }));
-  enlazarAnios(); enlazarLista(); enlazarMarcados();
+  enlazarFiltros(); enlazarLista(); enlazarMarcados();
   cargarResumen();
 }
 function lanzar(q) {
   state.q = q.trim();
   // En pantallas angostas los filtros van antes de los resultados: se baja hasta ellos.
   if (state.q && window.innerWidth <= 920) $('.resultados')?.scrollIntoView({ behavior: 'smooth' });
-  if (state.q) return buscar(0);
+  actualizar();
+}
+function limpiarResultados() {
   consulta++; Object.assign(state, { res: [], total: 0, buscado: false, cargando: false, error: '' }); refrescarResultados();
 }
-function enlazarAnios() {
-  const caja = $('#anios'); if (!caja) return;
-  const aplicar = (foco) => {
-    caja.innerHTML = selectorAnios(); enlazarAnios();
-    if (foco) $(`[data-anio="${foco}"]`, caja)?.focus();
-    if (state.q) buscar(0);
+function actualizar() {
+  if (state.q || cuantos()) buscar(0); else limpiarResultados();
+}
+// Se vuelve a dibujar el panel y se devuelve el foco al mismo control.
+function refrescarFiltros(foco) {
+  const p = $('#panel'); if (!p) return;
+  const lista = $('#ml')?.scrollTop || 0;
+  p.innerHTML = panelHTML(); enlazarFiltros();
+  if ($('#ml')) $('#ml').scrollTop = lista;
+  if (foco) $(foco, p)?.focus({ preventScroll: true });
+}
+function cambiarFiltro(foco) { refrescarFiltros(foco); actualizar(); }
+function enlazarFiltros() {
+  const p = $('#panel'); if (!p) return;
+  const f = state.sel;
+  p.onclick = (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if (b.id === 'af') { state.abiertos = !state.abiertos; return refrescarFiltros('#af'); }
+    if (b.id === 'lf') { state.sel = inicial().sel; state.filtroMateria = ''; return cambiarFiltro(); }
+    if (d.grupo) {
+      const v = d.grupo === 'meses' ? Number(d.valor) : d.valor;
+      f[d.grupo] = f[d.grupo].includes(v) ? f[d.grupo].filter((x) => x !== v) : [...f[d.grupo], v];
+      return cambiarFiltro(`[data-grupo="${d.grupo}"][data-valor="${CSS.escape(d.valor)}"]`);
+    }
+    if (d.modo) { f.modo = d.modo; f.ancla = null; return refrescarFiltros(`[data-modo="${d.modo}"]`); }
+    const lista = anios().map((x) => x.anio);
+    if (d.ultimos != null) {
+      f.anios = Number(d.ultimos) ? lista.slice(-Number(d.ultimos)) : []; f.ancla = null;
+      return cambiarFiltro(`[data-ultimos="${d.ultimos}"]`);
+    }
+    if (d.anio) {
+      const y = Number(d.anio);
+      if (f.modo === 'sueltos') f.anios = f.anios.includes(y) ? f.anios.filter((x) => x !== y) : [...f.anios, y].sort();
+      else if (f.ancla == null) { f.ancla = y; f.anios = [y]; }
+      else { const [a, z] = [Math.min(f.ancla, y), Math.max(f.ancla, y)]; f.anios = lista.filter((x) => x >= a && x <= z); f.ancla = null; }
+      return cambiarFiltro(`[data-anio="${y}"]`);
+    }
   };
-  $$('[data-anio]', caja).forEach((b) => (b.onclick = () => {
-    const y = Number(b.dataset.anio);
-    if (state.ancla == null) { state.desde = state.hasta = state.ancla = y; }
-    else { state.desde = Math.min(state.ancla, y); state.hasta = Math.max(state.ancla, y); state.ancla = null; }
-    aplicar(y);
-  }));
-  const t = $('#todos', caja); if (t) t.onclick = () => { state.desde = state.hasta = state.ancla = null; aplicar(); };
+  const fm = $('#fm', p); if (fm) fm.oninput = () => { state.filtroMateria = fm.value; $('#ml', p).innerHTML = materiasHTML(); };
+  $$('[data-palabra]', p).forEach((i) => {
+    i.onchange = () => { f[i.dataset.palabra] = i.value.trim(); actualizar(); refrescarFiltros(); };
+    i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); };
+  });
 }
 // Las cantidades por año dan la altura de las columnas. Si falla, el selector funciona igual.
 async function cargarResumen() {
-  if (state.resumen) return;
-  const { data } = await sb.rpc('resumen_estado');
-  if (!data) return;
-  state.resumen = data;
-  const caja = $('#anios'); if (caja) { caja.innerHTML = selectorAnios(); enlazarAnios(); }
+  const pedir = [];
+  if (!state.resumen) pedir.push(sb.rpc('resumen_estado').then(({ data }) => { if (data) state.resumen = data; }));
+  if (!state.materias) pedir.push(sb.rpc('materias_frecuentes', { lim: 300 }).then(({ data }) => { if (data) state.materias = data; }));
+  if (!pedir.length) return;
+  await Promise.all(pedir);
+  const caja = $('#anios'); if (caja) caja.innerHTML = selectorAnios();
+  const ml = $('#ml'); if (ml) ml.innerHTML = materiasHTML();
 }
 function refrescarResultados() {
   const l = $('#lst'); if (!l) return;
@@ -484,12 +577,35 @@ function enlazarMarcados() {
   const cc = $('#cc'); if (cc) cc.onclick = () => copiar(state.marks.map(citaDe).join('\n'), 'Citas copiadas');
   const lm = $('#lm'); if (lm) lm.onclick = () => { state.marks = []; guardarMarcas(); refrescarMarcas(); };
 }
+function consultaCompleta() {
+  const { frase, sin } = state.sel;
+  const partes = [state.q, frase && `"${frase.replace(/"/g, '')}"`].filter(Boolean);
+  // Solo con exclusiones la base tendría que revisar todo: se piden junto a algo que buscar.
+  if (partes.length) partes.push(...sin.split(/[\s,]+/).map((w) => w.replace(/^-+|"/g, '')).filter(Boolean).map((w) => '-' + w));
+  return partes.join(' ');
+}
+async function idsMios() {
+  const { mios } = state.sel;
+  if (!mios.length) return null;
+  const ids = new Set(mios.includes('marcados') ? state.marks.map((m) => m.id) : []);
+  for (const [clave, tabla] of [['seguidos', 'seguimientos'], ['notas', 'notas']]) {
+    if (!mios.includes(clave)) continue;
+    const { data, error } = await sb.from(tabla).select('documento_id');
+    if (error) throw error;
+    data.forEach((x) => ids.add(x.documento_id));
+  }
+  return [...ids];
+}
 async function buscar(desplaz) {
   const mia = ++consulta;
   Object.assign(state, { cargando: true, buscado: true, error: '' });
   if (!desplaz) { state.res = []; state.total = 0; }
   refrescarResultados();
-  const { data, error } = await sb.rpc('buscar_documentos', { q: state.q, fuentes: DISPONIBLES, anio_desde: state.desde, anio_hasta: state.hasta, orden: state.orden, lim: 20, desplaz });
+  const f = state.sel, o = (l) => (l.length ? l : null);
+  let data, error;
+  try {
+    ({ data, error } = await sb.rpc('buscar_con_filtros', { q: consultaCompleta(), anios: o(f.anios), meses: o(f.meses), tipos: o(f.tipos), materias: o(f.materias), ids: await idsMios(), orden: state.orden, lim: 20, desplaz }));
+  } catch (e) { error = e; }
   if (mia !== consulta) return;
   state.cargando = false;
   if (error) {
