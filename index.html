@@ -75,11 +75,7 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .entrada>div{width:100%;max-width:380px;display:flex;flex-direction:column;gap:28px}
 .entrada img{width:250px;max-width:100%;height:auto}
 .entrada h2{font-size:28px}
-.entrada form{display:flex;flex-direction:column;gap:10px}
-.entrada label{font-weight:700;font-size:14px}
-.campo{width:100%;min-height:50px;padding:0 14px;border:1px solid var(--borde);border-radius:8px;font:inherit;font-size:16px;color:var(--negro);background:var(--blanco)}
-.campo[aria-invalid=true]{border:2px solid var(--ambar-borde)}
-.entrada form .btn{min-height:50px}
+.google{min-height:52px;font-size:16px;color:var(--negro)}
 .pie-acceso{font-size:14px;border-top:1px solid var(--linea);padding-top:18px}
 
 /* Cabecera de búsqueda */
@@ -264,8 +260,8 @@ dialog::backdrop{background:rgba(6,40,47,.6)}
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-// Se lee antes de crear el cliente: un enlace vencido vuelve con el error en la dirección.
-const enlaceFallido = /[#&?]error(_code|_description)?=/.test(location.hash + location.search);
+// Se lee antes de crear el cliente: un ingreso fallido vuelve con el error en la dirección.
+const ingresoFallido = /[#&?]error(_code|_description)?=/.test(location.hash + location.search);
 const sb = createClient('https://wkbcnkrgvrsgrbjlqscl.supabase.co', 'sb_publishable_BEMS0js4fwmKgIVbBxRfnw_qMRMETlS');
 
 const OK = /@(edugalvarino\.cl|galvarinochile\.cl)$/i;
@@ -274,6 +270,7 @@ const DISPONIBLES = ['cgr'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const EJEMPLOS = ['prórroga de contrata docente en enero y febrero', 'feriado legal de asistentes de la educación', 'bonificación por retiro voluntario', 'fuero maternal en contratos a plazo fijo'];
 
+const LOGO_GOOGLE = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6C44.4 38.04 46.98 31.89 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.5 14.5 0 0 1 9.76 24c0-1.59.28-3.14.76-4.59l-7.98-6.19A23.94 23.94 0 0 0 0 24c0 3.86.92 7.5 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const app = document.getElementById('app');
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -331,7 +328,6 @@ const inicial = () => ({ q: '', desde: null, hasta: null, ancla: null, orden: 'r
 const state = { session: null, resumen: null, marks: leerMarcas(), scroll: 0, ...inicial() };
 const guardarMarcas = () => localStorage.setItem('marcas', JSON.stringify(state.marks));
 let avisoAcceso = null;
-let enviadoA = '';
 let turno = 0; // descarta respuestas de una pantalla que ya no está
 let consulta = 0; // descarta respuestas de una búsqueda anterior
 
@@ -351,31 +347,22 @@ function cerrarSesion() { state.session = null; state.resumen = null; Object.ass
 /* ---------- Acceso ---------- */
 function viewLogin() {
   document.title = 'Ingresar, Buscador jurídico DAEM Galvarino';
-  const formulario = enviadoA
-    ? `<div><h2>Revisa tu correo</h2><p style="margin-top:8px">Enviamos el enlace a <b>${esc(enviadoA)}</b>. Ábrelo en este mismo navegador.</p></div>
-       <button class="btn sec" id="otro">Usar otro correo</button>`
-    : `<div><h2>Ingresar</h2><p style="margin-top:8px">Te enviamos un enlace al correo. No necesitas contraseña.</p></div>
-       <form id="fa" novalidate><label for="em">Correo institucional</label>
-       <input class="campo" type="email" id="em" name="email" placeholder="tunombre@edugalvarino.cl" autocomplete="email" required ${avisoAcceso ? 'aria-invalid="true" aria-describedby="ea"' : ''}>
-       ${avisoAcceso ? `<div class="nota" id="ea" role="alert">${esc(avisoAcceso)}</div>` : ''}
-       <button class="btn" type="submit" id="env">Enviarme el enlace</button></form>`;
   app.innerHTML = `<main class="acceso"><div class="portada oscuro">
     <div><h1>Dictámenes de la Contraloría, a mano</h1><p>Busca en el texto completo, abre el original y comprueba que la copia guardada no ha cambiado. Reúne los años 2016 a 2026.</p></div>
     <div class="estante" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => `<span><b>${2016 + i}</b></span>`).join('')}</div></div>
-    <div class="entrada"><div>${logo(250)}${formulario}
+    <div class="entrada"><div>${logo(250)}
+    <div><h2>Ingresar</h2><p style="margin-top:8px">Usa tu cuenta institucional de Google.</p></div>
+    ${avisoAcceso ? `<div class="nota" role="alert">${esc(avisoAcceso)}</div>` : ''}
+    <button class="btn sec google" id="google">${LOGO_GOOGLE}<span>Continuar con Google</span></button>
     <p class="pie-acceso">Uso interno. Solo entran cuentas <b>@edugalvarino.cl</b> y <b>@galvarinochile.cl</b>.</p></div></div></main>`;
-  if (enviadoA) { $('#otro').onclick = () => { enviadoA = ''; viewLogin(); $('#em').focus(); }; return; }
-  $('#fa').onsubmit = async (ev) => {
-    ev.preventDefault();
-    const email = $('#em').value.trim();
-    const fallar = (t) => { avisoAcceso = t; viewLogin(); $('#em').value = email; $('#em').focus(); };
-    if (!OK.test(email)) return fallar('Escribe un correo @edugalvarino.cl o @galvarinochile.cl.');
-    const b = $('#env'); b.disabled = true; b.textContent = 'Enviando';
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } });
-    if (error) return fallar('No se pudo enviar el enlace. Espera un minuto e inténtalo de nuevo. Detalle: ' + error.message);
-    avisoAcceso = null; enviadoA = email; viewLogin();
+  $('#google').onclick = async () => {
+    const b = $('#google'); b.disabled = true; $('span', b).textContent = 'Abriendo Google';
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin, queryParams: { prompt: 'select_account' } } });
+    if (error) { avisoAcceso = 'No se pudo abrir Google. Inténtalo de nuevo. Detalle: ' + error.message; viewLogin(); }
   };
 }
+// Al volver atrás desde Google, el navegador puede restaurar la página con el botón desactivado.
+window.addEventListener('pageshow', (e) => { if (e.persisted && !state.session) viewLogin(); });
 
 /* ---------- Búsqueda ---------- */
 function anios() {
@@ -629,7 +616,7 @@ async function iniciar(session) {
   }
   if (!session) cerrarSesion();
   state.session = session;
-  if (session) { avisoAcceso = null; enviadoA = ''; }
+  if (session) avisoAcceso = null;
   route();
 }
 window.addEventListener('hashchange', () => { if (state.session) route(); });
@@ -640,7 +627,7 @@ sb.auth.onAuthStateChange((ev, s) => {
   else if (s) state.session = s;
 });
 const { data: { session } } = await sb.auth.getSession();
-if (!session && enlaceFallido) avisoAcceso = 'El enlace venció o ya se usó. Pide uno nuevo.';
+if (!session && ingresoFallido) avisoAcceso = 'No se completó el ingreso con Google. Inténtalo de nuevo.';
 iniciar(session);
 </script>
 </body>
