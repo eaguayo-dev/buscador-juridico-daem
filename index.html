@@ -64,6 +64,9 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .menu a span{display:none}
 /* El nombre aparece de inmediato al pasar el puntero o al enfocar con el teclado. */
 @media(min-width:921px){
+  /* Los filtros quedan a la vista mientras se recorren los resultados. */
+  .lateral{position:sticky;top:0;max-height:100vh;overflow-y:auto;scrollbar-width:thin;margin:-16px -4px 0;padding:16px 4px}
+  .lateral>*{flex:none}
   .menu a:hover::after,.menu a:focus-visible::after{content:attr(data-nombre);position:absolute;top:calc(100% - 8px);left:50%;transform:translateX(-50%);z-index:20;white-space:nowrap;padding:6px 10px;border-radius:6px;background:var(--negro);color:var(--blanco);font-size:13px;font-weight:500}
 }
 @media(max-width:920px){
