@@ -157,7 +157,11 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .segmento button{border:0;background:none;border-radius:5px;padding:6px 13px;font-size:14px;font-weight:500}
 .segmento button[aria-pressed=true]{background:var(--petroleo);color:var(--blanco);font-weight:700}
 .lista{background:var(--blanco);border:1px solid var(--linea);border-radius:12px;list-style:none;margin:0;padding:0}
-.lista>li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px;padding:22px 24px}
+.lista>li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px;padding:22px 24px;cursor:pointer}
+.lista>li:hover{background:var(--fondo)}
+.lista>li:hover h3 a{text-decoration:underline}
+.lista>li:first-child{border-radius:12px 12px 0 0}
+.lista>li:last-child{border-radius:0 0 12px 12px}
 .lista>li+li{border-top:1px solid var(--linea)}
 .fecha{text-align:right;border-right:3px solid var(--celeste);padding-right:14px;align-self:start}
 .fecha b{display:block;font-family:var(--titulo);font-size:22px;font-weight:600;color:var(--petroleo);line-height:1.15;white-space:nowrap}
@@ -226,6 +230,15 @@ th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--celeste-2)
 th{font-size:13.5px;border-bottom:2px solid var(--linea)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
+/* Secciones */
+.pagina{max-width:900px}
+.pagina>.opciones{margin:20px 0}
+.pagina>.lista,.pagina>.vacio{margin-top:20px}
+.minota{margin:8px 0;padding:10px 12px;background:var(--celeste-2);border-radius:6px;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ayuda-texto h2{font-size:18px;margin:28px 0 8px}
+.ayuda-texto p,.ayuda-texto li{max-width:68ch}
+.ayuda-texto ul{margin:8px 0 0;padding-left:20px}
+
 /* Diálogo y avisos */
 dialog{border:0;border-radius:12px;padding:0;width:min(1200px,calc(100vw - 32px));max-height:calc(100dvh - 48px);color:var(--negro)}
 dialog.angosto{width:min(560px,calc(100vw - 32px))}
@@ -248,7 +261,7 @@ dialog::backdrop{background:rgba(6,40,47,.6)}
   .estante span{padding-bottom:10px}
   .cuerpo,.ficha{grid-template-columns:minmax(0,1fr)}
   .barra .ancho{flex-wrap:wrap;row-gap:0;padding-top:10px}
-  .menu{order:3;width:100%;min-height:46px}
+  .menu{order:3;width:100%;min-height:46px;overflow-x:auto}
   .cuenta{margin-left:auto}
   .correo,.inicial,.marca span{display:none}
   .cifras{grid-template-columns:1fr 1fr}
@@ -357,7 +370,7 @@ async function copiar(texto, listo) {
 const leerMarcas = () => { try { return JSON.parse(localStorage.getItem('marcas')) || []; } catch { return []; } };
 const leerCantidad = () => { const n = Number(localStorage.getItem('cantidad')); return CANTIDADES.includes(n) ? n : 25; };
 const inicial = () => ({ q: '', cantidad: leerCantidad(), sel: { anios: [], modo: 'sueltos', ancla: null, meses: [], tipos: [], materias: [], mios: [], frase: '', sin: '' }, filtroMateria: '', abiertos: false, orden: 'relevancia', res: [], total: 0, buscado: false, cargando: false, error: '' });
-const state = { session: null, resumen: null, materias: null, marks: leerMarcas(), scroll: 0, ...inicial() };
+const state = { session: null, revisor: false, resumen: null, materias: null, marks: leerMarcas(), scroll: 0, ...inicial() };
 const guardarMarcas = () => localStorage.setItem('marcas', JSON.stringify(state.marks));
 let avisoAcceso = null;
 let turno = 0; // descarta respuestas de una pantalla que ya no está
@@ -367,14 +380,14 @@ function barra(activa) {
   const e = state.session?.user?.email || '';
   const item = (h, t, k) => `<a href="${h}" ${activa === k ? 'aria-current="page"' : ''}>${t}</a>`;
   return `<header class="barra"><div class="ancho"><a class="marca" href="#/buscar">${logo(150)}<span>Buscador jurídico</span></a>
-    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b')}${item('#/estado', 'Estado del sistema', 'e')}</nav>
+    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b')}${item('#/mios', 'Mis dictámenes', 'm')}${item('#/novedades', 'Novedades', 'n')}${item('#/ayuda', 'Ayuda', 'a')}${state.revisor ? item('#/estado', 'Estado del sistema', 'e') : ''}</nav>
     <div class="cuenta"><span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
 }
 function pintar(activa, cuerpo) {
   app.innerHTML = barra(activa) + `<main>${cuerpo}</main>`;
   $('#salir').onclick = async () => { await sb.auth.signOut(); cerrarSesion(); route(); };
 }
-function cerrarSesion() { state.session = null; state.resumen = null; state.materias = null; Object.assign(state, inicial()); $$('dialog').forEach((d) => d.close()); }
+function cerrarSesion() { state.session = null; state.revisor = false; state.resumen = null; state.materias = null; Object.assign(state, inicial()); $$('dialog').forEach((d) => d.close()); }
 
 /* ---------- Acceso ---------- */
 function viewLogin() {
@@ -723,6 +736,77 @@ async function viewEstado() {
     <tbody>${(r.descargas || []).map((d) => { const [t, c] = est[d.estado] || [d.estado, '']; return `<tr><td>${esc(momento(d.inicio))}</td><td>${esc(FUENTES[d.fuente] || d.fuente)}</td><td><span class="insignia ${c}">${esc(t)}</span></td><td class="num">${d.esperados != null ? num(d.esperados) : 'sin dato'}</td><td class="num">${d.guardados != null ? num(d.guardados) : 'sin dato'}</td></tr>`; }).join('') || '<tr><td colspan="5">Todavía no hay descargas registradas.</td></tr>'}</tbody></table></div></section></div>`);
 }
 
+/* ---------- Secciones ---------- */
+const cargandoHTML = '<div class="vacio cargando" aria-label="Cargando"><span style="width:30%"></span><span></span><span style="width:70%"></span></div>';
+const tarjeta = (d, extra = '') => {
+  const [a, m, dia] = (d.fecha || '').split('-');
+  return `<li><div class="fecha">${d.fecha ? `<b>${Number(dia)} ${MESES[m - 1].slice(0, 3)}</b><span>${a}</span>` : '<span>Sin fecha</span>'}</div>
+    <article><h3><a href="#/doc/${esc(d.id)}">Dictamen ${esc(d.numero)}</a></h3>${extra}${d.descriptores ? `<p class="materias">${esc(entidades(d.descriptores))}</p>` : ''}</article></li>`;
+};
+const falla = (e) => `<div class="nota" role="alert" style="margin-top:20px">No se pudo cargar. Detalle: ${esc(e.message)}</div>`;
+
+async function viewMios(filtro = 'todos') {
+  const mio = turno;
+  document.title = 'Mis dictámenes, Buscador jurídico DAEM Galvarino';
+  const cabeza = '<h1>Mis dictámenes</h1><p>Los que sigues, los que tienen una nota tuya y los que marcaste. Las notas se escriben dentro de cada dictamen.</p>';
+  pintar('m', `<div class="ancho estado pagina">${cabeza}${cargandoHTML}</div>`);
+  const [s, n] = await Promise.all([sb.from('seguimientos').select('documento_id'), sb.from('notas').select('documento_id,texto')]);
+  if (mio !== turno) return;
+  if (s.error || n.error) return pintar('m', `<div class="ancho estado pagina">${cabeza}${falla(s.error || n.error)}</div>`);
+  const sigo = new Set(s.data.map((x) => x.documento_id));
+  const notas = new Map(n.data.filter((x) => (x.texto || '').trim()).map((x) => [x.documento_id, x.texto]));
+  const marcas = new Set(state.marks.map((m) => m.id));
+  const grupos = { todos: ['Todos', new Set([...sigo, ...notas.keys(), ...marcas])], seguidos: ['Que sigo', sigo], notas: ['Con mi nota', new Set(notas.keys())], marcados: ['Marcados', marcas] };
+  const ids = [...grupos[filtro][1]];
+  let docs = [];
+  if (ids.length) {
+    const { data, error } = await sb.from('documentos').select('id,numero,fecha,descriptores').in('id', ids.slice(0, 200)).order('fecha', { ascending: false });
+    if (mio !== turno) return;
+    if (error) return pintar('m', `<div class="ancho estado pagina">${cabeza}${falla(error)}</div>`);
+    docs = data;
+  }
+  const etiquetas = (d) => `<div class="fila" style="margin-top:6px">${sigo.has(d.id) ? '<span class="insignia">Lo sigo</span>' : ''}${marcas.has(d.id) ? '<span class="insignia">Marcado</span>' : ''}</div>${notas.has(d.id) ? `<p class="minota">${esc(notas.get(d.id))}</p>` : ''}`;
+  pintar('m', `<div class="ancho estado pagina">${cabeza}
+    <div class="opciones" role="group" aria-label="Qué mostrar">${Object.entries(grupos).map(([k, [t, c]]) => `<button type="button" class="opcion" data-ver="${k}" aria-pressed="${k === filtro}">${t} (${c.size})</button>`).join('')}</div>
+    ${docs.length ? `<ol class="lista">${docs.map((d) => tarjeta(d, etiquetas(d))).join('')}</ol>` : '<div class="vacio"><h3>Todavía no hay nada aquí</h3><p>Abre un dictamen y escribe una nota o presiona Seguir. También puedes marcarlo desde los resultados.</p></div>'}</div>`);
+  $$('[data-ver]').forEach((b) => (b.onclick = () => { turno++; viewMios(b.dataset.ver); }));
+}
+
+async function viewNovedades(materia = '') {
+  const mio = turno;
+  document.title = 'Novedades, Buscador jurídico DAEM Galvarino';
+  const cabeza = '<h1>Novedades</h1><p>Los 25 dictámenes más recientes que están guardados. Puedes elegir una materia.</p>';
+  pintar('n', `<div class="ancho estado pagina">${cabeza}${cargandoHTML}</div>`);
+  const [r, m] = await Promise.all([
+    sb.rpc('buscar_con_filtros', { q: '', materias: materia ? [materia] : null, orden: 'fecha', lim: 25 }),
+    state.materias ? { data: state.materias } : sb.rpc('materias_frecuentes', { lim: 300 }),
+  ]);
+  if (mio !== turno) return;
+  if (r.error) return pintar('n', `<div class="ancho estado pagina">${cabeza}${falla(r.error)}</div>`);
+  if (m.data) state.materias = m.data;
+  const opciones = (state.materias || []).slice(0, 10).map((x) => x.materia);
+  pintar('n', `<div class="ancho estado pagina">${cabeza}
+    <div class="opciones" role="group" aria-label="Materia">${['', ...opciones].map((x) => `<button type="button" class="opcion" data-materia="${esc(x)}" aria-pressed="${x === materia}">${x ? esc(entidades(x)) : 'Todas'}</button>`).join('')}</div>
+    ${r.data.length ? `<ol class="lista">${r.data.map((d) => tarjeta(d)).join('')}</ol>` : '<div class="vacio"><p>No hay dictámenes para esa materia.</p></div>'}</div>`);
+  $$('[data-materia]').forEach((b) => (b.onclick = () => { turno++; viewNovedades(b.dataset.materia); }));
+}
+
+function viewAyuda() {
+  document.title = 'Ayuda, Buscador jurídico DAEM Galvarino';
+  pintar('a', `<div class="ancho estado pagina ayuda-texto"><h1>Ayuda</h1>
+    <h2>Cómo buscar</h2><ul><li>Escribe el problema con tus palabras. Todas deben aparecer en el dictamen.</li><li>Usa comillas para una frase exacta, por ejemplo "feriado legal".</li><li>Pon un guion delante de una palabra para excluirla.</li><li>Combina la búsqueda con los filtros de materia, año, mes y tipo de número.</li></ul>
+    <h2>Qué es la coincidencia</h2><p>Indica qué tanto se parece el dictamen a lo que escribiste, comparado solo por las palabras. No dice si el dictamen resuelve tu caso ni si sigue vigente.</p>
+    <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Seguir. Todo queda en Mis dictámenes. Lo marcado se guarda en el navegador que estés usando.</p>
+    <h2>Qué contiene</h2><p>Dictámenes municipales de la Contraloría General de la República desde 2016. Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
+}
+
+// Todo el cuadro de un dictamen abre su ficha, salvo botones, enlaces o texto seleccionado.
+document.addEventListener('click', (e) => {
+  const li = e.target.closest('.lista>li');
+  if (!li || e.target.closest('a,button,input') || String(window.getSelection())) return;
+  const a = li.querySelector('h3 a'); if (a) location.hash = a.getAttribute('href');
+});
+
 /* ---------- Rutas ---------- */
 let ruta = '';
 function route() {
@@ -732,7 +816,8 @@ function route() {
   $$('dialog').forEach((d) => d.close());
   const h = location.hash;
   if (h.startsWith('#/doc/')) { ruta = 'doc'; window.scrollTo(0, 0); return viewDoc(decodeURIComponent(h.slice(6))); }
-  if (h.startsWith('#/estado')) { ruta = 'estado'; window.scrollTo(0, 0); return viewEstado(); }
+  const secciones = { '#/mios': viewMios, '#/novedades': viewNovedades, '#/ayuda': viewAyuda, ...(state.revisor ? { '#/estado': viewEstado } : {}) };
+  if (secciones[h]) { ruta = h; window.scrollTo(0, 0); return secciones[h](); }
   ruta = 'buscar'; viewBuscar(); window.scrollTo(0, state.scroll);
 }
 async function iniciar(session) {
@@ -742,7 +827,8 @@ async function iniciar(session) {
   }
   if (!session) cerrarSesion();
   state.session = session;
-  if (session) avisoAcceso = null;
+  // El servidor decide quién ve el estado del sistema; aquí solo se muestra u oculta el menú.
+  if (session) { avisoAcceso = null; state.revisor = (await sb.rpc('es_revisor')).data === true; }
   route();
 }
 window.addEventListener('hashchange', () => { if (state.session) route(); });
