@@ -242,8 +242,14 @@ th{font-size:13.5px;border-bottom:2px solid var(--linea)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
 /* Sugerencias y vistos */
-.sugerencias{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:14px}
-.sugerencias:empty{display:none}
+.sugerencias{margin-top:10px;font-size:14px}
+.sugerencias .temas{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sugerencias .vista{list-style:none;margin:8px 0 0;padding:0;background:var(--blanco);border-radius:8px;overflow:hidden}
+.sugerencias .vista:empty,.sugerencias .temas:empty{display:none}
+.sugerencias .vista a{display:flex;gap:10px;padding:8px 12px;color:var(--negro);text-decoration:none}
+.sugerencias .vista a:hover,.sugerencias .vista a:focus-visible{background:var(--celeste-2)}
+.sugerencias .vista b{white-space:nowrap;color:var(--petroleo)}
+.sugerencias .vista span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sugerencias button{min-height:32px;padding:0 11px;border:1px solid var(--celeste);border-radius:6px;background:none;color:var(--blanco);font-size:14px}
 .sugerencias button:hover{background:var(--petroleo-2)}
 .recientes{margin-bottom:20px}
@@ -552,19 +558,33 @@ async function cargarParecidos() {
   state.parecidos = { materia, lista: data.filter((d) => !ya.has(d.id)).slice(0, 3) };
   if (ruta === 'buscar' && !state.buscado) refrescarResultados();
 }
-// Materias que contienen lo que se va escribiendo: aparecen al instante, sin ir a la base.
+// Desde la primera letra: materias al instante y dictámenes cuyo tema empieza así.
+// Buscar por comienzo de palabra en el texto completo supera el tiempo límite de la base.
+let relojVista, vistaActual = 0;
 function sugerir(texto) {
   const caja = $('#sug'); if (!caja) return;
   const llano = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const t = llano(texto.trim());
-  const lista = t.length < 3 ? [] : (state.materias || []).filter((m) => llano(m.materia).includes(t)).slice(0, 6);
-  caja.innerHTML = lista.length ? `<span>Materias:</span>${lista.map((m) => `<button type="button" data-sugerida="${esc(m.materia)}">${esc(entidades(m.materia))}</button>`).join('')}` : '';
+  const n = ++vistaActual;
+  clearTimeout(relojVista);
+  const lista = !t ? [] : (state.materias || []).filter((m) => (' ' + llano(m.materia)).includes(' ' + t)).slice(0, 6);
+  caja.innerHTML = `<div class="temas">${lista.length ? `<span>Materias:</span>${lista.map((m) => `<button type="button" data-sugerida="${esc(m.materia)}">${esc(entidades(m.materia))}</button>`).join('')}` : ''}</div><ul class="vista"></ul>`;
   $$('[data-sugerida]', caja).forEach((b) => (b.onclick = () => {
     clearTimeout(relojBusqueda);
     if (!state.sel.materias.includes(b.dataset.sugerida)) state.sel.materias.push(b.dataset.sugerida);
-    state.q = ''; $('#q').value = ''; caja.innerHTML = '';
+    state.q = ''; $('#q').value = ''; sugerir('');
     cambiarFiltro();
   }));
+  const limpio = texto.trim().replace(/["\\*%(),]/g, '');
+  if (!limpio) return;
+  relojVista = setTimeout(async () => {
+    const { data } = await sb.from('documentos').select('id,numero,fecha,descriptores')
+      .or(`descriptores.ilike."${limpio}*",descriptores.ilike."* ${limpio}*"`)
+      .order('fecha', { ascending: false }).limit(4);
+    const ul = $('#sug .vista');
+    if (n !== vistaActual || !data || !ul) return;
+    ul.innerHTML = data.map((d) => `<li><a href="#/doc/${esc(d.id)}"><b>${esc(d.numero)}</b><span>${esc(entidades(d.descriptores || ''))}</span></a></li>`).join('');
+  }, 200);
 }
 let relojBusqueda;
 function viewBuscar() {
@@ -572,7 +592,7 @@ function viewBuscar() {
   const orden = (v, t) => `<button type="button" data-orden="${v}" aria-pressed="${state.orden === v}">${t}</button>`;
   pintar('b', `<div class="consulta oscuro"><div class="ancho"><h1>¿Qué necesitas resolver?</h1>
     <form class="buscador" id="sf" role="search">${icono(I.lupa, 22)}<label for="q" class="oculto">Consulta</label><input id="q" value="${esc(state.q)}" placeholder="Ej.: descuento de remuneraciones por atrasos" autocomplete="off" enterkeyhint="search"><button class="btn" type="submit">Buscar</button></form>
-    <div class="sugerencias" id="sug" aria-label="Materias que coinciden"></div>
+    <div class="sugerencias" id="sug" aria-label="Sugerencias mientras escribes"></div>
     <p class="ayuda">Usa comillas para una frase exacta y un guion delante de una palabra para excluirla.</p></div></div>
     <div class="ancho cuerpo"><aside class="lateral" aria-label="Filtros">
       <div id="marcados">${marcadosHTML()}</div>
