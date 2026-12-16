@@ -860,20 +860,22 @@ function queHay() {
 async function viewNovedades(materia = '') {
   const mio = turno;
   document.title = 'Novedades, Buscador jurídico DAEM Galvarino';
-  const cabeza = '<h1>Novedades</h1><p>Los 25 dictámenes más recientes que están guardados. Puedes elegir una materia.</p>';
+  const cabeza = '<h1>Novedades</h1><p>Los dictámenes más recientes que están guardados. Puedes elegir una materia y cuántos ver.</p>';
   pintar('n', `<div class="ancho estado pagina">${cabeza}${cargandoHTML}</div>`);
   // El resumen y las materias tardan más: la lista no los espera.
   const resto = cargarResumen();
-  const r = await sb.rpc('buscar_con_filtros', { q: '', materias: materia ? [materia] : null, orden: 'fecha', lim: 25 });
+  const r = await sb.rpc('buscar_con_filtros', { q: '', materias: materia ? [materia] : null, orden: 'fecha', lim: state.cantidad });
   if (mio !== turno) return;
   if (r.error) return pintar('n', `<div class="ancho estado pagina">${cabeza}${falla(r.error)}</div>`);
   const opciones = () => ['', ...(state.materias || []).slice(0, 10).map((x) => x.materia)]
     .map((x) => `<button type="button" class="opcion" data-materia="${esc(x)}" aria-pressed="${x === materia}">${x ? esc(entidades(x)) : 'Todas'}</button>`).join('');
   pintar('n', `<div class="ancho estado pagina">${cabeza}<div id="hay">${queHay()}</div>
     <div class="opciones" role="group" aria-label="Materia" id="temas">${opciones()}</div>
+    <div class="cantidad"><span id="cn">Mostrar</span><div class="segmento" role="group" aria-labelledby="cn">${CANTIDADES.map((n) => `<button type="button" data-ver-n="${n}" aria-pressed="${state.cantidad === n}">${n}</button>`).join('')}</div></div>
     ${r.data.length ? `<ol class="lista">${r.data.map((d) => tarjeta(d)).join('')}</ol>` : '<div class="vacio"><p>No hay dictámenes para esa materia.</p></div>'}</div>`);
   const enlazar = () => $$('[data-materia]').forEach((b) => (b.onclick = () => { turno++; viewNovedades(b.dataset.materia); }));
   enlazar();
+  $$('[data-ver-n]').forEach((b) => (b.onclick = () => { state.cantidad = Number(b.dataset.verN); localStorage.setItem('cantidad', state.cantidad); turno++; viewNovedades(materia); }));
   await resto;
   if (mio !== turno) return;
   $('#hay').innerHTML = queHay();
