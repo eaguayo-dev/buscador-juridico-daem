@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Buscador jurídico, DAEM Galvarino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#0B4A55;--p2:#0E5A66;--cel:#CFE8EF;--pale:#F2F8FA;--line:#C9DEE4;--ink:#111111;--sand:#FBE8C4;--ok:#DCEFE3}
+*{box-sizing:border-box}
+body{margin:0;font-family:'DM Sans',sans-serif;color:var(--ink);background:var(--pale);font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:'Sora',sans-serif;margin:0;font-weight:600}
+a{color:var(--p2)}
+mark{background:var(--cel);color:var(--ink);padding:0 3px;border-radius:3px}
+button{font-family:inherit;cursor:pointer}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:10px 36px;display:flex;flex-wrap:wrap;align-items:center;gap:22px}
+.logo{width:170px;height:58px;display:flex;align-items:center;flex:none}
+.logo img{width:170px;height:auto}
+.sep{width:1px;height:30px;background:var(--line)}
+.brand{font-family:'Sora',sans-serif;font-weight:600;font-size:17px}
+nav{display:flex;gap:4px;flex:1 1 auto;flex-wrap:wrap}
+nav a{padding:9px 16px;border-radius:6px;text-decoration:none;color:var(--ink);font-weight:500;font-size:15px}
+nav a.on{background:var(--cel);font-weight:700}
+.user{display:flex;align-items:center;gap:10px;font-size:14px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--p2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.link{background:none;border:0;color:var(--p2);font-weight:700;font-size:14px;padding:6px 8px;text-decoration:underline}
+.hero{background:var(--p);color:#fff;padding:36px 36px 30px;display:flex;flex-direction:column;gap:14px}
+.hero h1{font-size:32px}
+.sform{display:flex;flex-wrap:wrap;gap:10px;max-width:1100px}
+.sform input{flex:1 1 520px;min-width:0;height:58px;padding:0 22px;font:inherit;font-size:18px;border:0;border-radius:12px}
+.btn{height:48px;padding:0 24px;border:0;border-radius:10px;background:var(--p2);color:#fff;font-weight:700;font-size:15px}
+.btn.big{height:58px;background:var(--cel);color:var(--p);font-size:17px;padding:0 34px;border-radius:12px}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid #7FA9B3}
+.btn.sm{height:40px;padding:0 16px;font-size:14px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:default}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{padding:8px 14px;border-radius:6px;font-size:14px;font-weight:700;background:rgba(255,255,255,.12);color:#fff;border:0}
+.tab.on{background:var(--cel);color:var(--p)}
+.wrap{display:flex;flex-wrap:wrap;gap:28px;padding:28px 36px 60px;align-items:flex-start}
+aside.f{flex:0 0 260px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:22px}
+.fg{display:flex;flex-direction:column;gap:10px}
+.fg b{font-size:15px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
+.chk input{appearance:none;width:20px;height:20px;border:1.5px solid #7FA9B3;border-radius:5px;margin:0;flex:none;display:grid;place-content:center;background:#fff}
+.chk input:checked{background:var(--p2);border-color:var(--p2)}
+.chk input:checked::after{content:'';width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-2px}
+.chk input:disabled{opacity:.45}
+.sel{appearance:none;height:42px;padding:0 34px 0 12px;font:inherit;font-size:15px;border:1px solid #7FA9B3;border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230B4A55' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--ink)}
+.yrs{display:flex;align-items:center;gap:8px}
+section.res{flex:1 1 600px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{padding:8px 14px;border-radius:6px;font-size:14px;font-weight:700;background:#fff;border:1px solid var(--line);color:var(--ink)}
+.chip.on{background:var(--p2);color:#fff;border-color:var(--p2)}
+.marks{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--cel);border-radius:12px;padding:12px 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;display:flex;flex-wrap:wrap;overflow:hidden}
+.yr{flex:0 0 108px;background:#E3F1F5;padding:18px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.yr b{font-family:'Sora',sans-serif;font-size:28px;color:var(--p)}
+.yr span{font-size:13px;font-weight:500}
+.cb{flex:1 1 380px;min-width:0;padding:18px 24px;display:flex;flex-direction:column;gap:9px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.badge{border-radius:5px;padding:4px 10px;font-size:12px;font-weight:700;color:#fff;background:var(--p)}
+.tag{border-radius:5px;padding:4px 10px;font-size:12px;font-weight:700;background:#E3F1F5}
+.tag.warn{background:var(--sand)}.tag.ok{background:var(--ok)}
+.ttl{font-family:'Sora',sans-serif;font-size:19px;font-weight:600;text-decoration:none;color:var(--p)}
+.sn{margin:0;font-size:15px;line-height:1.6}
+.small{font-size:14px}
+.meter{display:flex;align-items:center;gap:10px;flex:1 1 200px}.meter i{flex:1;height:8px;background:#E3F1F5;border-radius:3px;overflow:hidden;display:block}.meter u{display:block;height:100%;background:var(--p2)}
+.empty{background:#fff;border:1px dashed #7FA9B3;border-radius:14px;padding:30px;text-align:center}
+.pane{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:12px}
+.pane h2{font-size:19px}
+.kv{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-bottom:1px solid #E3F1F5}
+.kv b{font-size:13px}.kv span{font-size:14px;word-break:break-all}
+.texto{white-space:pre-wrap;font-size:16px;line-height:1.75;margin:0;font-family:'DM Sans',sans-serif}
+textarea{width:100%;padding:12px;font:inherit;font-size:15px;border:1px solid #7FA9B3;border-radius:10px;resize:vertical;color:var(--ink)}
+.login{min-height:100vh;display:flex;flex-wrap:wrap}
+.lp{position:relative;overflow:hidden;flex:1 1 520px;background:var(--p);color:#fff;padding:48px 60px;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
+.lp::after{content:'';position:absolute;right:-120px;bottom:-120px;width:520px;height:520px;border-radius:50%;border:1px solid rgba(255,255,255,.16);box-shadow:0 0 0 90px rgba(255,255,255,.03),0 0 0 180px rgba(255,255,255,.03)}
+.lp>*{position:relative;z-index:1}
+.lw{align-self:flex-start;background:#fff;border-radius:14px;padding:6px 14px}
+.lp h1{font-size:46px;line-height:1.1}
+.rp{flex:1 1 440px;display:flex;align-items:center;justify-content:center;padding:40px}
+.lc{width:100%;max-width:430px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:36px;display:flex;flex-direction:column;gap:20px;box-shadow:0 14px 40px rgba(11,74,85,.10)}
+.lc input[type=email]{height:50px;padding:0 16px;font:inherit;font-size:16px;border:1px solid #7FA9B3;border-radius:10px;color:var(--ink)}
+.msg{font-size:14px;line-height:1.5;padding:10px 12px;border-radius:8px;background:var(--sand)}
+.msg.ok{background:var(--ok)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:30px;overflow:auto;z-index:20}
+.mbox{background:#fff;border-radius:16px;width:100%;max-width:1200px;padding:26px;display:flex;flex-direction:column;gap:16px}
+.cols{display:flex;flex-wrap:wrap;gap:20px}.cols>div{flex:1 1 420px;min-width:0;max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi{flex:1 1 200px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 22px;display:flex;flex-direction:column;gap:4px}
+.kpi b{font-family:'Sora',sans-serif;font-size:30px;color:var(--p)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #E3F1F5}
+.bars{display:flex;flex-direction:column;gap:8px}.br{display:flex;align-items:center;gap:12px;font-size:14px}.br span:first-child{width:44px;font-weight:700}.br i{flex:1;height:14px;background:#E3F1F5;border-radius:3px;overflow:hidden;display:block}.br u{display:block;height:100%;background:var(--p2)}
+.two{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+@media(max-width:700px){.top,.wrap,.hero{padding-left:16px;padding-right:16px}.lp{padding:30px 22px}.lp h1{font-size:34px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb = createClient('https://wkbcnkrgvrsgrbjlqscl.supabase.co', 'sb_publishable_BEMS0js4fwmKgIVbBxRfnw_qMRMETlS');
+const OK = /@(edugalvarino\.cl|galvarinochile\.cl)$/i;
+const app = document.getElementById('app');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const snippet = (s) => esc(s).replace(/&lt;mark&gt;/g, '<mark>').replace(/&lt;\/mark&gt;/g, '</mark>');
+const fdate = (d) => d ? d.split('-').reverse().join('-') : '';
+const LOGO = (w) => `<img src="logo.png" alt="DAEM Galvarino, Departamento de Educación Municipal" ${w ? `style="width:${w}px"` : ''} onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'DAEM Galvarino'}))">`;
+const FUENTES = { cgr: 'Contraloría', pj: 'Poder Judicial', bcn: 'Ley Chile, BCN', dt: 'Dirección del Trabajo' };
+const state = { session: null, q: '', fuentes: ['cgr'], desde: 2016, hasta: 2026, orden: 'relevancia', res: [], total: 0, buscado: false, cargando: false, marks: JSON.parse(localStorage.getItem('marcas') || '[]') };
+const saveMarks = () => localStorage.setItem('marcas', JSON.stringify(state.marks));
+let loginMsg = null;
+
+function top(active) {
+  const e = state.session?.user?.email || '';
+  const nav = [['#/buscar', 'Buscar', 'b'], ['#/estado', 'Estado del sistema', 'e']].map(([h, t, k]) => `<a href="${h}" class="${active === k ? 'on' : ''}">${t}</a>`).join('');
+  return `<div class="top"><div class="logo">${LOGO(170)}</div><div class="sep"></div><span class="brand">Buscador jurídico</span><nav>${nav}</nav><div class="user"><span class="av">${esc(e.slice(0, 2).toUpperCase())}</span><span>${esc(e)}</span><button class="link" id="salir">Salir</button></div></div>`;
+}
+function bindTop() { const b = document.getElementById('salir'); if (b) b.onclick = async () => { await sb.auth.signOut(); state.session = null; route(); }; }
+
+/* ---------- Acceso ---------- */
+function viewLogin() {
+  app.innerHTML = `<div class="login"><div class="lp"><div class="lw"><div class="logo" style="width:200px">${LOGO(200)}</div></div>
+  <div style="display:flex;flex-direction:column;gap:22px;max-width:600px"><span style="font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9FD3DF">Biblioteca jurídica interna</span><h1>Dictámenes, leyes y sentencias en un solo lugar.</h1><p style="margin:0;font-size:18px;line-height:1.6">Texto completo, enlace al original y verificación de cada documento. Hoy reúne los dictámenes de la Contraloría de 2016 a 2026.</p></div>
+  <div style="font-size:15px">DAEM Galvarino, uso interno.</div></div>
+  <div class="rp"><div class="lc"><div><h2 style="font-size:27px">Ingresar</h2><p style="margin:8px 0 0">Con tu cuenta institucional.</p></div>
+  <button class="btn" id="g" style="height:54px;font-size:16px">Continuar con Google</button>
+  <div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="flex:1;height:1px;background:var(--line)"></span>o con un enlace al correo<span style="flex:1;height:1px;background:var(--line)"></span></div>
+  <label style="position:absolute;left:-9999px" for="em">Correo</label><input type="email" id="em" placeholder="tunombre@edugalvarino.cl" autocomplete="email">
+  <button class="btn alt" id="m" style="height:50px">Enviarme el enlace</button>
+  ${loginMsg ? `<div class="msg ${loginMsg.ok ? 'ok' : ''}">${esc(loginMsg.t)}</div>` : ''}
+  <div style="border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:10px"><b style="font-size:15px">Cuentas con acceso</b><div class="row"><span class="tag" style="padding:8px 14px;font-size:14px">@edugalvarino.cl</span><span class="tag" style="padding:8px 14px;font-size:14px">@galvarinochile.cl</span></div><p class="small" style="margin:0">Otra cuenta es rechazada: el servidor verifica el dominio en cada consulta.</p></div></div></div></div>`;
+  document.getElementById('g').onclick = async () => {
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } });
+    if (error) { loginMsg = { t: 'El ingreso con Google aún no está configurado. Usa el enlace al correo. (' + error.message + ')' }; viewLogin(); }
+  };
+  document.getElementById('m').onclick = async () => {
+    const email = document.getElementById('em').value.trim();
+    if (!OK.test(email)) { loginMsg = { t: 'Solo se aceptan correos @edugalvarino.cl o @galvarinochile.cl.' }; return viewLogin(); }
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } });
+    loginMsg = error ? { t: 'No se pudo enviar: ' + error.message } : { ok: true, t: 'Listo. Revisa tu correo y abre el enlace en este mismo navegador.' };
+    viewLogin();
+  };
+}
+
+/* ---------- Búsqueda ---------- */
+function card(r) {
+  const marked = state.marks.some((m) => m.id === r.id);
+  return `<article class="card"><div class="yr"><b>${esc(r.fecha?.slice(0, 4))}</b><span>${esc(fdate(r.fecha).slice(0, 5))}</span></div><div class="cb">
+  <div class="row"><span class="badge">${esc(FUENTES[r.fuente] || r.fuente)}</span><a class="ttl" href="#/doc/${r.id}">Dictamen ${esc(r.numero)}</a>${r.estado ? `<span class="tag">${esc(r.estado)}</span>` : '<span class="tag warn">Estado por cargar</span>'}</div>
+  <p class="sn">${snippet(r.extracto)}</p><div class="small">${esc(r.descriptores)}</div>
+  <div class="row" style="justify-content:space-between;padding-top:4px"><div class="meter"><span class="small" style="font-weight:700;white-space:nowrap">Coincidencia ${r.coincidencia}%</span><i><u style="width:${Math.min(100, r.coincidencia)}%"></u></i></div>
+  <button class="btn sm ${marked ? '' : 'alt'}" data-mark="${r.id}">${marked ? 'Marcado' : 'Marcar para vista'}</button></div></div></article>`;
+}
+function resultsHTML() {
+  if (state.cargando && !state.res.length) return '<div class="empty">Buscando…</div>';
+  if (!state.buscado) return '<div class="empty"><b>Escribe lo que buscas.</b><p class="small" style="margin:6px 0 0">Por ejemplo: prórroga de contrato docente enero y febrero. Busca en el texto completo, aunque la frase no esté exacta.</p></div>';
+  if (!state.res.length) return '<div class="empty"><b>Sin resultados.</b><p class="small" style="margin:6px 0 0">Prueba con menos palabras o amplía el período.</p></div>';
+  const mas = state.res.length < state.total ? '<button class="btn alt" id="mas" style="align-self:center">Cargar más resultados</button>' : '';
+  return state.res.map(card).join('') + mas;
+}
+function marksBar() {
+  const n = state.marks.length; if (!n) return '';
+  return `<div class="marks"><b>${n} marcado${n > 1 ? 's' : ''} para vista</b><div class="chips"><button class="btn sm" id="vs" ${n < 2 ? 'disabled' : ''}>Ver lado a lado</button><button class="btn sm alt" id="cc">Copiar citas</button><button class="btn sm alt" id="lm">Limpiar</button></div></div>`;
+}
+function viewBuscar() {
+  const yrs = (sel) => Array.from({ length: 11 }, (_, i) => 2016 + i).map((y) => `<option ${y === sel ? 'selected' : ''}>${y}</option>`).join('');
+  const tabs = ['Todas las fuentes', 'Contraloría', 'Poder Judicial', 'Leyes, BCN', 'Dirección del Trabajo'].map((t, i) => `<span class="tab ${i === 1 ? 'on' : ''}" ${i !== 1 ? 'title="Disponible cuando se cargue esa fuente"' : ''}>${t}</span>`).join('');
+  app.innerHTML = top('b') + `<div class="hero"><h1>¿Qué quieres encontrar?</h1><form class="sform" id="sf"><label for="q" style="position:absolute;left:-9999px">Consulta</label><input id="q" value="${esc(state.q)}" placeholder="contrato prorrogado enero y febrero docente fuero" autocomplete="off"><button class="btn big" type="submit">Buscar</button></form><div class="small">Escribe como hablas. Usa comillas para una frase exacta y un guion para excluir una palabra.</div><div class="tabs">${tabs}</div></div>
+  <div class="wrap"><aside class="f"><div class="fg"><b>Fuente</b>${Object.entries(FUENTES).map(([k, t]) => `<label class="chk"><input type="checkbox" ${k === 'cgr' ? 'checked' : 'disabled'}>${t}${k === 'cgr' ? '' : ' <span class="small">(pronto)</span>'}</label>`).join('')}</div>
+  <div class="fg"><b>Período</b><div class="yrs"><select class="sel" id="d1" aria-label="Desde">${yrs(state.desde)}</select><span>a</span><select class="sel" id="d2" aria-label="Hasta">${yrs(state.hasta)}</select></div></div>
+  <p class="small" style="margin:0">El estado de cada dictamen (aplicado, confirmado o aclarado después) se está cargando y aparecerá como filtro.</p></aside>
+  <section class="res"><div class="bar"><b id="cnt">${state.buscado ? `${state.total.toLocaleString('es-CL')} resultado${state.total === 1 ? '' : 's'}` : 'Resultados'}</b><div class="chips"><span class="small" style="font-weight:700">Ordenar por</span><button class="chip ${state.orden === 'relevancia' ? 'on' : ''}" data-o="relevancia">Relevancia</button><button class="chip ${state.orden === 'fecha' ? 'on' : ''}" data-o="fecha">Más recientes</button></div></div><div id="mb">${marksBar()}</div><div id="lst" style="display:flex;flex-direction:column;gap:14px">${resultsHTML()}</div></section></div>`;
+  bindTop(); bindBuscar();
+}
+function bindBuscar() {
+  document.getElementById('sf').onsubmit = (e) => { e.preventDefault(); state.q = document.getElementById('q').value.trim(); state.res = []; if (state.q) buscar(0); };
+  document.getElementById('d1').onchange = (e) => { state.desde = +e.target.value; if (state.q) { state.res = []; buscar(0); } };
+  document.getElementById('d2').onchange = (e) => { state.hasta = +e.target.value; if (state.q) { state.res = []; buscar(0); } };
+  document.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { state.orden = b.dataset.o; document.querySelectorAll('[data-o]').forEach((x) => x.classList.toggle('on', x === b)); if (state.q) { state.res = []; buscar(0); } }));
+  bindList();
+}
+function bindList() {
+  const l = document.getElementById('lst'); if (!l) return;
+  document.getElementById('mb').innerHTML = marksBar();
+  l.querySelectorAll('[data-mark]').forEach((b) => (b.onclick = () => {
+    const r = state.res.find((x) => x.id === b.dataset.mark); if (!r) return;
+    const i = state.marks.findIndex((m) => m.id === r.id);
+    if (i >= 0) state.marks.splice(i, 1); else state.marks.push({ id: r.id, numero: r.numero, fecha: r.fecha, url: r.url_original });
+    saveMarks(); l.innerHTML = resultsHTML(); bindList();
+  }));
+  const mas = document.getElementById('mas'); if (mas) mas.onclick = () => buscar(state.res.length);
+  const vs = document.getElementById('vs'); if (vs) vs.onclick = ladoALado;
+  const cc = document.getElementById('cc'); if (cc) cc.onclick = copiarCitas;
+  const lm = document.getElementById('lm'); if (lm) lm.onclick = () => { state.marks = []; saveMarks(); l.innerHTML = resultsHTML(); bindList(); };
+}
+async function buscar(desplaz) {
+  state.cargando = true; state.buscado = true;
+  const l = document.getElementById('lst'); if (l && !desplaz) l.innerHTML = resultsHTML();
+  const { data, error } = await sb.rpc('buscar_documentos', { q: state.q, fuentes: state.fuentes, anio_desde: state.desde, anio_hasta: state.hasta, orden: state.orden, lim: 20, desplaz });
+  state.cargando = false;
+  if (error) { document.getElementById('lst').innerHTML = `<div class="msg">No se pudo buscar: ${esc(error.message)}</div>`; return; }
+  state.total = data[0]?.total ?? 0; state.res = desplaz ? state.res.concat(data) : data;
+  document.getElementById('cnt').textContent = `${Number(state.total).toLocaleString('es-CL')} resultado${state.total == 1 ? '' : 's'}`;
+  document.getElementById('lst').innerHTML = resultsHTML(); bindList();
+}
+function citaDe(m) { return `Dictamen ${m.numero}, ${fdate(m.fecha)}. Contraloría General de la República. ${m.url}`; }
+async function copiarCitas() {
+  const t = state.marks.map(citaDe).join('\n');
+  try { await navigator.clipboard.writeText(t); alert('Citas copiadas.'); } catch { prompt('Copia las citas:', t); }
+}
+async function ladoALado() {
+  const ids = state.marks.slice(0, 3).map((m) => m.id);
+  const { data, error } = await sb.from('documentos').select('id,numero,fecha,texto,url_original').in('id', ids);
+  if (error) return alert(error.message);
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="mbox"><div class="bar"><h2>Comparar lado a lado</h2><button class="btn sm alt" id="cl">Cerrar</button></div><div class="cols">${data.map((d) => `<div><div class="row"><span class="badge">Contraloría</span><b>Dictamen ${esc(d.numero)}, ${esc(fdate(d.fecha))}</b></div><p class="small"><a href="${esc(d.url_original)}" target="_blank" rel="noopener">Abrir original</a></p><pre class="texto" style="font-size:14px">${esc(d.texto)}</pre></div>`).join('')}</div>${state.marks.length > 3 ? '<p class="small">Se comparan los primeros 3 marcados.</p>' : ''}</div>`;
+  document.body.appendChild(m); document.getElementById('cl').onclick = () => m.remove();
+}
+
+/* ---------- Ficha ---------- */
+async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+async function viewDoc(id) {
+  app.innerHTML = top('b') + '<div class="wrap"><div class="empty" style="flex:1">Cargando…</div></div>'; bindTop();
+  const { data: d, error } = await sb.from('documentos').select('*').eq('id', id).maybeSingle();
+  if (error || !d) { app.innerHTML = top('b') + `<div class="wrap"><div class="msg">No se encontró el documento. ${esc(error?.message || '')}</div></div>`; return bindTop(); }
+  const [{ data: nota }, { data: seg }] = await Promise.all([sb.from('notas').select('texto').eq('documento_id', id).maybeSingle(), sb.from('seguimientos').select('documento_id').eq('documento_id', id).maybeSingle()]);
+  let sigo = !!seg;
+  const kv = (a, b) => `<div class="kv"><b>${a}</b><span>${b}</span></div>`;
+  app.innerHTML = top('b') + `<div class="hero"><a href="#/buscar" style="color:#BFE3EC;font-weight:700;text-decoration:none">← Volver a los resultados</a><div class="row"><span class="badge" style="background:#fff;color:var(--p)">Contraloría General de la República</span>${d.estado ? `<span class="tag">${esc(d.estado)}</span>` : '<span class="tag warn">Estado por cargar</span>'}</div><h1 style="font-size:36px">Dictamen ${esc(d.numero)}, ${esc(fdate(d.fecha))}</h1><p style="margin:0;font-size:17px;max-width:900px">${esc(d.descriptores)}</p><div class="row" style="padding-top:4px"><a class="btn sm" style="display:inline-flex;align-items:center;background:var(--cel);color:var(--p);text-decoration:none" href="${esc(d.url_original)}" target="_blank" rel="noopener">Abrir en la Contraloría</a><button class="btn sm alt" id="sg">${sigo ? 'Dejar de seguir' : 'Seguir'}</button><button class="btn sm alt" id="ct">Copiar cita</button></div></div>
+  <div class="wrap"><div style="flex:1 1 640px;min-width:0" class="pane"><h2>Texto completo</h2><pre class="texto">${esc(d.texto) || 'La fuente no publica el texto de este dictamen.'}</pre></div>
+  <aside style="flex:0 0 390px;display:flex;flex-direction:column;gap:22px"><div class="pane"><div class="bar"><h2>Origen y verificación</h2><span class="tag ok">Guardado sin modificar</span></div>${kv('Fuente', 'Contraloría General de la República, Base de Dictámenes')}${kv('Enlace al original', `<a href="${esc(d.url_original)}" target="_blank" rel="noopener">Abrir dictamen en contraloria.cl</a>`)}${kv('Descargado', esc(new Date(d.descargado_en).toLocaleString('es-CL')))}${kv('Largo del texto', `${(d.largo_fuente ?? 0).toLocaleString('es-CL')} caracteres`)}${kv('Huella SHA-256', esc(d.texto_sha256 || ''))}<button class="btn sm" id="vh">Verificar huella ahora</button><div id="vr"></div><p class="small" style="margin:0">La huella se calcula aquí, en tu navegador, sobre el texto guardado. Si coincide, el texto no cambió desde la descarga. Para confirmar que coincide con la fuente, lee el original.</p></div>
+  <div class="pane"><h2>Mis notas, privadas</h2><label for="nt" style="position:absolute;left:-9999px">Notas</label><textarea id="nt" rows="6">${esc(nota?.texto || '')}</textarea><button class="btn sm" id="gn">Guardar nota</button><div id="nr"></div></div></aside></div>`;
+  bindTop();
+  document.getElementById('vh').onclick = async () => { const h = await sha256(d.texto || ''); const ok = h === d.texto_sha256; document.getElementById('vr').innerHTML = `<div class="msg ${ok ? 'ok' : ''}">${ok ? 'La huella coincide con la guardada al descargar.' : 'La huella NO coincide. Avisa al administrador.'}</div>`; };
+  document.getElementById('ct').onclick = async () => { const c = citaDe({ numero: d.numero, fecha: d.fecha, url: d.url_original }); try { await navigator.clipboard.writeText(c); alert('Cita copiada.'); } catch { prompt('Copia la cita:', c); } };
+  document.getElementById('sg').onclick = async (e) => { const b = e.target; if (sigo) { await sb.from('seguimientos').delete().eq('documento_id', id); } else { await sb.from('seguimientos').insert({ documento_id: id }); } sigo = !sigo; b.textContent = sigo ? 'Dejar de seguir' : 'Seguir'; };
+  document.getElementById('gn').onclick = async () => { const t = document.getElementById('nt').value; const { error: er } = await sb.from('notas').upsert({ documento_id: id, texto: t }, { onConflict: 'usuario,documento_id' }); document.getElementById('nr').innerHTML = `<div class="msg ${er ? '' : 'ok'}">${er ? esc(er.message) : 'Nota guardada. Solo tú la ves.'}</div>`; };
+}
+
+/* ---------- Estado ---------- */
+async function viewEstado() {
+  app.innerHTML = top('e') + '<div class="wrap"><div class="empty" style="flex:1">Cargando…</div></div>'; bindTop();
+  const { data: r, error } = await sb.rpc('resumen_estado');
+  if (error) { app.innerHTML = top('e') + `<div class="wrap"><div class="msg">${esc(error.message)}</div></div>`; return bindTop(); }
+  const max = Math.max(...r.por_anio.map((x) => x.n), 1);
+  const est = { al_dia: ['Al día', 'ok'], revisar: ['Revisar', 'warn'], fallo: ['Falló', 'warn'], en_curso: ['En curso', ''] };
+  app.innerHTML = top('e') + `<div class="wrap" style="flex-direction:column;align-items:stretch"><div><h1 style="font-size:32px">Estado del sistema</h1><p style="max-width:860px">Datos reales de la base. La descarga automática corre cada noche; los controles de cantidad y de huella se registran en cada pasada.</p></div>
+  <div class="row" style="gap:16px;align-items:stretch"><div class="kpi"><b>${Number(r.total).toLocaleString('es-CL')}</b><span>dictámenes guardados</span></div><div class="kpi"><b>${esc(fdate(r.mas_antiguo))}</b><span>el más antiguo</span></div><div class="kpi"><b>${esc(fdate(r.mas_reciente))}</b><span>el más reciente</span></div><div class="kpi"><b>${r.por_revisar}</b><span>descargas por revisar, últimos 7 días</span></div></div>
+  <div class="two"><div class="pane" style="flex:1 1 420px"><h2>Dictámenes por año</h2><div class="bars">${r.por_anio.map((x) => `<div class="br"><span>${x.anio}</span><i><u style="width:${(x.n / max) * 100}%"></u></i><span style="width:60px;text-align:right;font-weight:500">${x.n.toLocaleString('es-CL')}</span></div>`).join('')}</div></div>
+  <div class="pane" style="flex:1 1 520px"><h2>Últimas descargas</h2><table><tr><th>Inicio</th><th>Estado</th><th>Esperados</th><th>Guardados</th></tr>${r.descargas.map((d) => { const [t, c] = est[d.estado] || [d.estado, '']; return `<tr><td>${esc(new Date(d.inicio).toLocaleString('es-CL'))}</td><td><span class="tag ${c}">${t}</span></td><td>${d.esperados ?? '–'}</td><td>${d.guardados ?? '–'}</td></tr>`; }).join('')}</table></div></div></div>`;
+}
+
+/* ---------- Rutas ---------- */
+function route() {
+  if (!state.session) return viewLogin();
+  const h = location.hash || '#/buscar';
+  if (h.startsWith('#/doc/')) return viewDoc(h.slice(6));
+  if (h.startsWith('#/estado')) return viewEstado();
+  return viewBuscar();
+}
+async function iniciar(session) {
+  if (session && !OK.test(session.user?.email || '')) { loginMsg = { t: 'Esa cuenta no tiene acceso. Usa una cuenta @edugalvarino.cl o @galvarinochile.cl.' }; await sb.auth.signOut(); session = null; }
+  state.session = session; route();
+}
+window.addEventListener('hashchange', route);
+sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'TOKEN_REFRESHED') { if ((s?.user?.id || null) !== (state.session?.user?.id || null)) iniciar(s); } });
+const { data: { session } } = await sb.auth.getSession();
+iniciar(session);
+</script>
+</body>
+</html>
