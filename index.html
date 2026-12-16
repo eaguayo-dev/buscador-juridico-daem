@@ -151,6 +151,8 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .resultados{min-width:0}
 .encabezado{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;min-height:40px}
 .encabezado h2{font-size:18px}
+.controles{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.cantidad{display:flex;align-items:center;gap:8px;font-size:14px}
 .segmento{display:inline-flex;padding:3px;gap:3px;background:var(--blanco);border:1px solid var(--linea);border-radius:8px}
 .segmento button{border:0;background:none;border-radius:5px;padding:6px 13px;font-size:14px;font-weight:500}
 .segmento button[aria-pressed=true]{background:var(--petroleo);color:var(--blanco);font-weight:700}
@@ -295,6 +297,7 @@ const FUENTES = { cgr: 'Contraloría', pj: 'Poder Judicial', bcn: 'Ley Chile, BC
 const DISPONIBLES = ['cgr'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const TIPOS = [['E', 'E'], ['D', 'D'], ['OF', 'OF'], ['', 'Sin letra'], ['IN', 'IN']];
+const CANTIDADES = [10, 25, 50, 100];
 const MIOS = [['seguidos', 'Que sigo'], ['notas', 'Con mi nota'], ['marcados', 'Marcados']];
 const EJEMPLOS = ['prórroga de contrata docente en enero y febrero', 'feriado legal de asistentes de la educación', 'bonificación por retiro voluntario', 'fuero maternal en contratos a plazo fijo'];
 
@@ -352,7 +355,8 @@ async function copiar(texto, listo) {
 
 /* ---------- Estado de la interfaz ---------- */
 const leerMarcas = () => { try { return JSON.parse(localStorage.getItem('marcas')) || []; } catch { return []; } };
-const inicial = () => ({ q: '', sel: { anios: [], modo: 'sueltos', ancla: null, meses: [], tipos: [], materias: [], mios: [], frase: '', sin: '' }, filtroMateria: '', abiertos: false, orden: 'relevancia', res: [], total: 0, buscado: false, cargando: false, error: '' });
+const leerCantidad = () => { const n = Number(localStorage.getItem('cantidad')); return CANTIDADES.includes(n) ? n : 25; };
+const inicial = () => ({ q: '', cantidad: leerCantidad(), sel: { anios: [], modo: 'sueltos', ancla: null, meses: [], tipos: [], materias: [], mios: [], frase: '', sin: '' }, filtroMateria: '', abiertos: false, orden: 'relevancia', res: [], total: 0, buscado: false, cargando: false, error: '' });
 const state = { session: null, resumen: null, materias: null, marks: leerMarcas(), scroll: 0, ...inicial() };
 const guardarMarcas = () => localStorage.setItem('marcas', JSON.stringify(state.marks));
 let avisoAcceso = null;
@@ -474,7 +478,7 @@ function viewBuscar() {
       <div id="marcados">${marcadosHTML()}</div>
       <div id="panel" style="display:contents">${panelHTML()}</div>
     </aside>
-    <section class="resultados" aria-labelledby="cnt"><div class="encabezado"><h2 id="cnt" aria-live="polite">${titulo()}</h2><div class="segmento" role="group" aria-label="Ordenar">${orden('relevancia', 'Relevancia')}${orden('fecha', 'Más recientes')}</div></div>
+    <section class="resultados" aria-labelledby="cnt"><div class="encabezado"><h2 id="cnt" aria-live="polite">${titulo()}</h2><div class="controles"><div class="cantidad"><span id="cm">Mostrar</span><div class="segmento" role="group" aria-labelledby="cm">${CANTIDADES.map((n) => `<button type="button" data-cantidad="${n}" aria-pressed="${state.cantidad === n}">${n}</button>`).join('')}</div></div><div class="segmento" role="group" aria-label="Ordenar">${orden('relevancia', 'Relevancia')}${orden('fecha', 'Más recientes')}</div></div></div>
     <div id="lst">${resultadosHTML()}</div></section></div>`);
 
   $('#sf').onsubmit = (e) => { e.preventDefault(); lanzar($('#q').value); };
@@ -482,6 +486,12 @@ function viewBuscar() {
     state.orden = b.dataset.orden;
     $$('[data-orden]').forEach((x) => x.setAttribute('aria-pressed', x === b));
     if (state.q || cuantos()) buscar(0);
+  }));
+  $$('[data-cantidad]').forEach((b) => (b.onclick = () => {
+    state.cantidad = Number(b.dataset.cantidad);
+    localStorage.setItem('cantidad', state.cantidad);
+    $$('[data-cantidad]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    if (state.buscado) buscar(0);
   }));
   enlazarFiltros(); enlazarLista(); enlazarMarcados();
   cargarResumen();
@@ -604,7 +614,7 @@ async function buscar(desplaz) {
   const f = state.sel, o = (l) => (l.length ? l : null);
   let data, error;
   try {
-    ({ data, error } = await sb.rpc('buscar_con_filtros', { q: consultaCompleta(), anios: o(f.anios), meses: o(f.meses), tipos: o(f.tipos), materias: o(f.materias), ids: await idsMios(), orden: state.orden, lim: 20, desplaz }));
+    ({ data, error } = await sb.rpc('buscar_con_filtros', { q: consultaCompleta(), anios: o(f.anios), meses: o(f.meses), tipos: o(f.tipos), materias: o(f.materias), ids: await idsMios(), orden: state.orden, lim: state.cantidad, desplaz }));
   } catch (e) { error = e; }
   if (mia !== consulta) return;
   state.cargando = false;
