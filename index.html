@@ -266,6 +266,32 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 @keyframes girar{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.trabajando i{animation-duration:2.4s}}
 
+/* Filtros activos, cobertura y apartados de la ficha */
+.activos{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.activos button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 8px 0 12px;border:1px solid var(--linea);border-radius:6px;background:var(--blanco);color:var(--negro);font:inherit;font-size:14px}
+.activos button:hover{background:var(--celeste-2)}
+.cobertura{margin:6px 0 0;font-size:13.5px}
+.relacionados ul{list-style:none;margin:8px 0 0;padding:0}
+.relacionados li+li{border-top:1px solid var(--linea)}
+.relacionados a{display:block;padding:8px 0;color:var(--negro);text-decoration:none}
+.relacionados a:hover b{text-decoration:underline}
+.relacionados b{color:var(--petroleo)}
+.relacionados span{display:block;font-size:13px}
+.solo-impresion,.aviso-celular{display:none}
+@media print{
+  .barra,aside,.acciones,.volver,.trabajando,#aviso,.texto+*{display:none!important}
+  body,.cabecera,.cabecera *,.hoja{background:#fff!important;color:#000!important;box-shadow:none!important}
+  .ficha{display:block!important}
+  .hoja{border:0!important;padding:0!important}
+  .texto{max-height:none!important;overflow:visible!important}
+  .solo-impresion{display:block;margin-top:16px;overflow-wrap:anywhere}
+}
+/* En celular se avisa que el buscador es para tablet o computador. */
+@media (pointer:coarse) and (max-width:599px),(pointer:coarse) and (max-height:500px) and (max-width:999px){
+  body>*:not(.aviso-celular){display:none!important}
+  .aviso-celular{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:100vh;padding:32px;text-align:center}
+}
+
 /* Secciones */
 .hay{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:20px 0 0;padding:16px 18px;background:var(--blanco);border:1px solid var(--linea);border-radius:12px}
 .hay b{display:block;font-family:var(--titulo);font-size:22px;font-weight:600;color:var(--petroleo)}
@@ -335,6 +361,7 @@ dialog::backdrop{background:rgba(6,40,47,.6)}
 </style>
 </head>
 <body>
+<div class="aviso-celular"><img src="logo.png" width="190" height="64" alt="DAEM Galvarino"><h1>Este buscador no es para celular</h1><p>Ábrelo en un computador o en una tablet.</p></div>
 <div id="app"></div>
 <div id="aviso" role="status" aria-live="polite"></div>
 <noscript><p style="padding:24px">Esta página necesita JavaScript.</p></noscript>
@@ -540,11 +567,27 @@ function fila(r) {
     <div class="pie">${r.coincidencia == null ? '<span></span>' : `<div class="medida"><span>Coincidencia ${esc(r.coincidencia)}%</span><i aria-hidden="true"><u style="width:${Math.min(100, Number(r.coincidencia) || 0)}%"></u></i></div>`}
     <button class="btn chico ${marcado ? '' : 'sec'}" data-marcar="${esc(r.id)}" aria-pressed="${marcado}">${marcado ? 'Marcado' : 'Marcar'}<span class="oculto"> dictamen ${esc(r.numero)}</span></button></div></article></li>`;
 }
-function resultadosHTML() {
+function activosHTML() {
+  const f = state.sel;
+  const x = (campo, valor, texto) => `<button type="button" data-fuera="${campo}" data-valor="${esc(valor)}" aria-label="Quitar filtro ${esc(texto)}">${esc(texto)}${icono(I.cerrar, 14)}</button>`;
+  const lista = [
+    ...f.materias.map((v) => x('materias', v, entidades(v))),
+    ...f.anios.map((v) => x('anios', v, `Año ${v}`)),
+    ...f.meses.map((v) => x('meses', v, MESES[v - 1])),
+    ...f.tipos.map((v) => x('tipos', v, `Tipo ${v || 'sin letra'}`)),
+    ...f.mios.map((v) => x('mios', v, MIOS.find(([k]) => k === v)?.[1] || v)),
+    ...(f.frase ? [x('frase', '', `Frase "${f.frase}"`)] : []),
+    ...(f.sin ? [x('sin', '', `Sin ${f.sin}`)] : []),
+  ];
+  return lista.length ? `<div class="activos" aria-label="Filtros activos">${lista.join('')}</div>` : '';
+}
+const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde 2016${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.`;
+function resultadosHTML() { return activosHTML() + cuerpoResultados(); }
+function cuerpoResultados() {
   if (state.cargando && !state.res.length) return `<div class="vacio cargando" aria-label="Buscando">${'<span style="width:30%"></span><span></span><span style="width:80%;margin-bottom:28px"></span>'.repeat(3)}</div>`;
   if (state.error && !state.res.length) return `<div class="nota" role="alert">No se pudo buscar. Vuelve a intentarlo. Detalle: ${esc(state.error)}</div>`;
   if (!state.buscado) return `${recientesHTML()}<div class="vacio"><h3>Escribe el problema como lo contarías</h3><p>La búsqueda recorre el texto completo de cada dictamen. Puedes partir por una de estas consultas:</p><div class="ejemplos">${EJEMPLOS.map((e) => `<button type="button" data-ejemplo="${esc(e)}">${icono(I.lupa, 16)}${esc(e)}</button>`).join('')}</div></div>`;
-  if (!state.res.length) return `<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${cuantos() ? ' o quita algún filtro' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p></div>`;
+  if (!state.res.length) return `<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${cuantos() ? ' o quita algún filtro' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p><p>${coberturaTexto()}</p></div>`;
   const paginas = paginasHTML();
   return `${paginas}<ol class="lista">${state.res.map(fila).join('')}</ol>${paginas}`;
 }
@@ -637,7 +680,7 @@ function viewBuscar() {
     <div id="zonabusqueda">
     <form class="buscador" id="sf" role="search">${icono(I.lupa, 22)}<label for="q" class="oculto">Consulta</label><input id="q" value="${esc(state.q)}" placeholder="Ej.: descuento de remuneraciones por atrasos" autocomplete="off" enterkeyhint="search"><button class="btn" type="submit">Buscar</button></form>
     <div class="sugerencias" id="sug" aria-label="Sugerencias mientras escribes" hidden></div></div>
-    <p class="ayuda">Usa comillas para una frase exacta y un guion delante de una palabra para excluirla.</p></div></div>
+    <p class="ayuda">Usa comillas para una frase exacta y un guion delante de una palabra para excluirla.</p><p class="cobertura" id="cob">${coberturaTexto()}</p></div></div>
     <div class="ancho cuerpo"><aside class="lateral" aria-label="Filtros">
       <div id="marcados">${marcadosHTML()}</div>
       <div id="panel" style="display:contents">${panelHTML()}</div>
@@ -743,6 +786,7 @@ async function cargarResumen() {
   await Promise.all(pedir);
   const caja = $('#anios'); if (caja) caja.innerHTML = selectorAnios();
   const ml = $('#ml'); if (ml) ml.innerHTML = materiasHTML();
+  const cob = $('#cob'); if (cob) cob.textContent = coberturaTexto();
 }
 function refrescarResultados() {
   const l = $('#lst'); if (!l) return;
@@ -755,6 +799,12 @@ function refrescarMarcas() {
 }
 function enlazarLista() {
   const l = $('#lst'); if (!l) return;
+  $$('[data-fuera]', l).forEach((b) => (b.onclick = () => {
+    const f = state.sel, c = b.dataset.fuera;
+    if (c === 'frase' || c === 'sin') f[c] = '';
+    else f[c] = f[c].filter((v) => String(v) !== b.dataset.valor);
+    cambiarFiltro();
+  }));
   $$('[data-ejemplo]', l).forEach((b) => (b.onclick = () => { $('#q').value = b.dataset.ejemplo; lanzar(b.dataset.ejemplo); }));
   $$('[data-marcar]', l).forEach((b) => (b.onclick = () => {
     const r = state.res.find((x) => String(x.id) === b.dataset.marcar); if (!r) return;
@@ -857,7 +907,7 @@ async function viewDoc(id) {
   pintar('b', `<div class="cabecera"><div class="ancho">${volver}
       <div class="fila"><span class="insignia fuente">Contraloría General de la República</span>${insigniaEstado(d.estado)}</div>
       <h1>Dictamen ${esc(d.numero)}</h1><p class="cuando">${esc(flarga(d.fecha))}</p>${d.descriptores ? `<p class="materias">${esc(entidades(d.descriptores))}</p>` : ''}
-      <div class="fila acciones"><a class="btn" href="${url(d.url_original)}" target="_blank" rel="noopener">Abrir en la Contraloría${icono(I.fuera, 16)}</a><button class="btn sec" id="ct">Copiar cita</button><button class="btn sec" id="sg" aria-pressed="${sigo}">${sigo ? 'Dejar de seguir' : 'Seguir'}</button></div></div></div>
+      <div class="fila acciones"><a class="btn" href="${url(d.url_original)}" target="_blank" rel="noopener">Abrir en la Contraloría${icono(I.fuera, 16)}</a><button class="btn sec" id="ct">Copiar cita</button><button class="btn sec" id="ip">Imprimir o guardar PDF</button><button class="btn sec" id="sg" aria-pressed="${sigo}">${sigo ? 'Dejar de seguir' : 'Seguir'}</button></div></div></div>
     <div class="ancho ficha"><article class="hoja"><h2>Texto completo</h2>
       ${danado ? '<div class="nota">En la descarga se perdieron tildes y eñes, que aparecen como un signo de interrogación. Para citar textualmente, usa el original de la Contraloría.</div>' : ''}
       <div class="texto">${esc(texto) || 'La fuente no publica el texto de este dictamen.'}</div></article>
@@ -866,13 +916,17 @@ async function viewDoc(id) {
         <textarea class="campo" id="nt" rows="6" ${rn.error ? 'disabled' : ''}>${esc(pendiente ? borrador : guardada)}</textarea>
         <button class="btn" id="gn" ${rn.error ? 'disabled' : ''}>Guardar nota</button>
         <div id="nr" role="status">${rn.error ? '<div class="nota">No se pudo leer tu nota. Recarga la página antes de escribir.</div>' : pendiente ? '<div class="nota">Recuperamos lo que no alcanzaste a guardar. Presiona Guardar nota.</div>' : ''}</div></section>
+      <section class="bloque relacionados"><h2>Lo citan después</h2><div id="citan"><p class="pequeno">Buscando.</p></div></section>
+      <section class="bloque relacionados"><h2>Parecidos</h2><div id="parecen"><p class="pequeno">Buscando.</p></div></section>
       <section class="bloque"><h2>Verificación de la copia</h2>
         <p class="pequeno">Se calcula en tu navegador la huella SHA-256 del texto guardado. Si coincide, el texto no cambió desde la descarga. No asegura que sea idéntico al original.</p>
         ${huella ? `<div class="huella" aria-label="Huella SHA-256">${huella.map((g) => `<span>${esc(g)}</span>`).join('')}</div>` : '<p class="pequeno">Este documento no tiene huella registrada.</p>'}
         <button class="btn sec" id="vh" ${huella ? '' : 'disabled'}>Verificar huella</button><div id="vr" role="status"></div>
         <dl class="datos"><dt>Fuente</dt><dd>Contraloría General de la República, Base de Dictámenes</dd><dt>Descargado</dt><dd>${esc(momento(d.descargado_en))}</dd><dt>Largo del texto en la fuente</dt><dd>${num(d.largo_fuente)} caracteres</dd></dl></section>
-    </aside></div>`);
+    </aside><p class="solo-impresion">Fuente: Contraloría General de la República. ${url(d.url_original)}</p></div>`);
 
+  $('#ip').onclick = () => window.print();
+  relacionados(id, d.descriptores, mio);
   $('#vh').onclick = async () => {
     const ok = (await sha256(d.texto || '')) === d.texto_sha256;
     $('#vr').innerHTML = `<div class="nota ${ok ? 'bien' : ''}">${ok ? 'La huella coincide con la guardada al descargar.' : 'La huella no coincide. Avisa al administrador.'}</div>`;
@@ -898,6 +952,24 @@ async function viewDoc(id) {
     if (!er) { guardada = nota; if (campo.value === nota) localStorage.removeItem(claveBorrador); }
     caja.innerHTML = `<div class="nota ${er ? '' : 'bien'}">${er ? 'No se pudo guardar. Detalle: ' + esc(er.message) : 'Nota guardada.'}</div>`;
   };
+}
+
+const listaCorta = (docs) => `<ul>${docs.map((d) => `<li><a href="#/doc/${esc(d.id)}"><b>${esc(d.numero)}</b> ${esc(fcorta(d.fecha))}<span>${esc(entidades(d.descriptores || '').slice(0, 110))}</span></a></li>`).join('')}</ul>`;
+async function relacionados(id, descriptores, mio) {
+  const poner = (donde, html) => { const c = $(donde); if (c && mio === turno) c.innerHTML = html; };
+  sb.rpc('citado_por', { doc: id }).then(({ data, error }) => poner('#citan',
+    error ? '<p class="pequeno">No se pudo revisar.</p>'
+      : data.length ? `<p class="pequeno">Dictámenes posteriores que mencionan este número. Revísalos: la lista no dice si sigue vigente y puede estar incompleta.</p>${listaCorta(data)}`
+      : '<p class="pequeno">No encontramos dictámenes posteriores que mencionen este número. Eso no confirma que siga vigente.</p>'));
+  // Parecidos: comparte las materias menos comunes de este dictamen.
+  await cargarTodasMaterias();
+  const cuenta = new Map((todasMaterias || []).map((m) => [m.materia, m.n]));
+  const propias = (descriptores || '').toLowerCase().split(',').map((x) => x.trim()).filter((x) => x.length > 2);
+  const raras = [...propias].sort((a, b) => (cuenta.get(a) || 1) - (cuenta.get(b) || 1)).filter((x) => cuenta.has(x)).slice(0, 2);
+  const materias = raras.length ? raras : propias.slice(0, 2);
+  const r = materias.length ? await sb.rpc('buscar_con_filtros', { q: '', materias, orden: 'fecha', lim: 6 }) : { data: [] };
+  const docs = (r.data || []).filter((d) => d.id !== id).slice(0, 5);
+  poner('#parecen', docs.length ? listaCorta(docs) : '<p class="pequeno">No hay otros con las mismas materias.</p>');
 }
 
 /* ---------- Estado del sistema ---------- */
