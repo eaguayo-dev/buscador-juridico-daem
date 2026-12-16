@@ -354,7 +354,7 @@ function viewLogin() {
     <div><h2>Ingresar</h2><p style="margin-top:8px">Usa tu cuenta institucional de Google.</p></div>
     ${avisoAcceso ? `<div class="nota" role="alert">${esc(avisoAcceso)}</div>` : ''}
     <button class="btn sec google" id="google">${LOGO_GOOGLE}<span>Continuar con Google</span></button>
-    <p class="pie-acceso">Uso interno. Solo entran cuentas <b>@edugalvarino.cl</b> y <b>@galvarinochile.cl</b>.</p></div></div></main>`;
+    <p class="pie-acceso">Uso interno. Solo entran cuentas <b>@edugalvarino.cl</b> y <b>@galvarinochile.cl</b>. <a href="/privacidad">Privacidad</a></p></div></div></main>`;
   $('#google').onclick = async () => {
     const b = $('#google'); b.disabled = true; $('span', b).textContent = 'Abriendo Google';
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin, queryParams: { prompt: 'select_account' } } });
@@ -523,7 +523,7 @@ async function viewDoc(id) {
   const mio = turno;
   document.title = 'Dictamen, Buscador jurídico DAEM Galvarino';
   pintar('b', `<div class="ancho estado"><div class="vacio cargando" aria-label="Cargando dictamen"><span style="width:30%"></span><span></span><span style="width:70%"></span></div></div>`);
-  const { data: d, error } = await sb.from('documentos').select('*').eq('id', id).maybeSingle();
+  const { data: d, error } = await sb.from('documentos').select('numero,fecha,estado,descriptores,url_original,texto,texto_sha256,descargado_en,largo_fuente').eq('id', id).maybeSingle();
   if (mio !== turno) return;
   if (error || !d) return pintar('b', `<div class="ancho estado">${volver}<div class="nota" role="alert">${error ? 'No se pudo abrir el dictamen. Detalle: ' + esc(error.message) : 'Ese dictamen no existe o no está disponible para tu cuenta.'}</div></div>`);
   const [rn, rs] = await Promise.all([
