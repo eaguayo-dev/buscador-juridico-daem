@@ -395,14 +395,37 @@ async function copiar(texto, listo) {
 const leerMarcas = () => { try { return JSON.parse(localStorage.getItem('marcas')) || []; } catch { return []; } };
 const leerCantidad = () => { const n = Number(localStorage.getItem('cantidad')); return CANTIDADES.includes(n) ? n : 25; };
 const inicial = () => ({ q: '', cantidad: leerCantidad(), sel: { anios: [], modo: 'sueltos', ancla: null, meses: [], tipos: [], materias: [], mios: [], frase: '', sin: '' }, filtroMateria: '', abiertos: false, orden: 'relevancia', res: [], total: 0, buscado: false, cargando: false, error: '' });
-const state = { session: null, revisor: false, resumen: null, materias: null, marks: leerMarcas(), scroll: 0, ...inicial() };
+const state = { session: null, revisor: false, resumen: null, materias: null, marks: [], scroll: 0, ...inicial() };
 const claveVistos = () => 'vistos:' + (state.session?.user?.id || '');
 const leerVistos = () => { try { return JSON.parse(localStorage.getItem(claveVistos())) || []; } catch { return []; } };
 function recordarVisto(d) {
   const lista = [d, ...leerVistos().filter((x) => x.id !== d.id)].slice(0, 5);
   localStorage.setItem(claveVistos(), JSON.stringify(lista));
 }
-const guardarMarcas = () => localStorage.setItem('marcas', JSON.stringify(state.marks));
+// Los marcados se guardan en la cuenta, así aparecen en cualquier computador.
+async function cargarMarcas() {
+  // Lo que se marcó antes en este navegador se traspasa una sola vez.
+  const viejas = leerMarcas();
+  if (viejas.length) {
+    const { data } = await sb.from('documentos').select('id').in('id', viejas.map((m) => m.id));
+    if (data) {
+      const r = data.length ? await sb.from('marcas').upsert(data.map((d) => ({ documento_id: d.id })), { onConflict: 'usuario,documento_id', ignoreDuplicates: true }) : {};
+      if (!r.error) localStorage.removeItem('marcas');
+    }
+  }
+  const { data, error } = await sb.from('marcas').select('documento_id,documentos(numero,fecha,url_original)').order('creado');
+  if (error) return avisar('No se pudieron cargar tus marcados');
+  state.marks = data.map((x) => ({ id: x.documento_id, numero: x.documentos?.numero, fecha: x.documentos?.fecha, url: x.documentos?.url_original }));
+}
+async function cambiarMarcas(nuevas) {
+  const antes = state.marks;
+  const sumadas = nuevas.filter((n) => !antes.some((a) => a.id === n.id)).map((n) => ({ documento_id: n.id }));
+  const quitadas = antes.filter((a) => !nuevas.some((n) => n.id === a.id)).map((a) => a.id);
+  state.marks = nuevas; refrescarMarcas();
+  const r = sumadas.length ? await sb.from('marcas').insert(sumadas)
+    : quitadas.length ? await sb.from('marcas').delete().in('documento_id', quitadas) : {};
+  if (r.error) { state.marks = antes; refrescarMarcas(); avisar('No se pudo guardar el marcado'); }
+}
 let avisoAcceso = null;
 let turno = 0; // descarta respuestas de una pantalla que ya no está
 let consulta = 0; // descarta respuestas de una búsqueda anterior
@@ -418,7 +441,7 @@ function pintar(activa, cuerpo) {
   app.innerHTML = barra(activa) + `<main>${cuerpo}</main>`;
   $('#salir').onclick = async () => { localStorage.removeItem(claveVistos()); await sb.auth.signOut(); cerrarSesion(); route(); };
 }
-function cerrarSesion() { state.session = null; state.revisor = false; state.resumen = null; state.materias = null; Object.assign(state, inicial()); $$('dialog').forEach((d) => d.close()); }
+function cerrarSesion() { state.session = null; state.marks = []; state.revisor = false; state.resumen = null; state.materias = null; Object.assign(state, inicial()); $$('dialog').forEach((d) => d.close()); }
 
 /* ---------- Acceso ---------- */
 function viewLogin() {
@@ -482,7 +505,7 @@ function filtrosHTML() {
 function panelHTML() {
   const n = cuantos();
   return `<button type="button" class="btn sec abrir-filtros" id="af" aria-expanded="${state.abiertos}">Filtros${n ? ` (${n})` : ''}</button>
-    ${n ? '<button type="button" class="enlace limpiar" id="lf">Quitar todos los filtros</button>' : ''}
+    <button type="button" class="enlace limpiar" id="lf" ${n ? '' : 'style="visibility:hidden"'}>Quitar todos los filtros</button>
     <div class="filtros ${state.abiertos ? 'abiertos' : ''}">${filtrosHTML()}
     <div><h2>Fuentes</h2><ul class="fuentes">${Object.entries(FUENTES).map(([k, t]) => `<li class="${DISPONIBLES.includes(k) ? 'activa' : ''}"><span class="marcador"><i aria-hidden="true"></i>${t}</span>${DISPONIBLES.includes(k) ? '' : '<span class="insignia">Pronto</span>'}</li>`).join('')}</ul></div></div>`;
 }
@@ -635,7 +658,13 @@ function enlazarFiltros() {
   };
   const fm = $('#fm', p); if (fm) fm.oninput = () => { state.filtroMateria = fm.value; $('#ml', p).innerHTML = materiasHTML(); };
   $$('[data-palabra]', p).forEach((i) => {
-    i.onchange = () => { f[i.dataset.palabra] = i.value.trim(); actualizar(); refrescarFiltros(); };
+    i.onchange = () => {
+      f[i.dataset.palabra] = i.value.trim(); actualizar();
+      // Solo se ajusta el contador: redibujar aquí hacía perder el foco y el clic siguiente.
+      const n = cuantos(), af = $('#af', p), lf = $('#lf', p);
+      if (af) af.textContent = `Filtros${n ? ` (${n})` : ''}`;
+      if (lf) lf.style.visibility = n ? '' : 'hidden';
+    };
     i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); };
   });
 }
@@ -663,18 +692,16 @@ function enlazarLista() {
   $$('[data-ejemplo]', l).forEach((b) => (b.onclick = () => { $('#q').value = b.dataset.ejemplo; lanzar(b.dataset.ejemplo); }));
   $$('[data-marcar]', l).forEach((b) => (b.onclick = () => {
     const r = state.res.find((x) => String(x.id) === b.dataset.marcar); if (!r) return;
-    const i = state.marks.findIndex((m) => m.id === r.id);
-    if (i >= 0) state.marks.splice(i, 1); else state.marks.push({ id: r.id, numero: r.numero, fecha: r.fecha, url: r.url_original });
-    guardarMarcas(); refrescarMarcas();
+    cambiarMarcas(state.marks.some((m) => m.id === r.id) ? state.marks.filter((m) => m.id !== r.id) : [...state.marks, { id: r.id, numero: r.numero, fecha: r.fecha, url: r.url_original }]);
     $(`[data-marcar="${b.dataset.marcar}"]`)?.focus();
   }));
   const mas = $('#mas', l); if (mas) mas.onclick = () => buscar(state.res.length);
 }
 function enlazarMarcados() {
-  $$('[data-quitar]').forEach((b) => (b.onclick = () => { state.marks = state.marks.filter((m) => String(m.id) !== b.dataset.quitar); guardarMarcas(); refrescarMarcas(); }));
+  $$('[data-quitar]').forEach((b) => (b.onclick = () => { cambiarMarcas(state.marks.filter((m) => String(m.id) !== b.dataset.quitar)); }));
   const vs = $('#vs'); if (vs) vs.onclick = ladoALado;
   const cc = $('#cc'); if (cc) cc.onclick = () => copiar(state.marks.map(citaDe).join('\n'), 'Citas copiadas');
-  const lm = $('#lm'); if (lm) lm.onclick = () => { state.marks = []; guardarMarcas(); refrescarMarcas(); };
+  const lm = $('#lm'); if (lm) lm.onclick = () => cambiarMarcas([]);
 }
 function consultaCompleta() {
   const { frase, sin } = state.sel;
@@ -747,6 +774,10 @@ async function viewDoc(id) {
   ]);
   if (mio !== turno) return;
   let sigo = !!rs.data;
+  const claveBorrador = `borrador:${state.session?.user?.id}:${id}`;
+  let guardada = rn.data?.texto || '';
+  const borrador = rn.error ? null : localStorage.getItem(claveBorrador);
+  const pendiente = borrador !== null && borrador !== guardada;
   recordarVisto({ id, numero: d.numero, fecha: d.fecha, descriptores: d.descriptores });
   const texto = legible(d.texto);
   const danado = texto.includes('�');
@@ -762,9 +793,9 @@ async function viewDoc(id) {
       <div class="texto">${esc(texto) || 'La fuente no publica el texto de este dictamen.'}</div></article>
     <aside>
       <section class="bloque"><h2>Mis notas</h2><label for="nt" class="pequeno">Solo tú puedes verlas.</label>
-        <textarea class="campo" id="nt" rows="6" ${rn.error ? 'disabled' : ''}>${esc(rn.data?.texto || '')}</textarea>
+        <textarea class="campo" id="nt" rows="6" ${rn.error ? 'disabled' : ''}>${esc(pendiente ? borrador : guardada)}</textarea>
         <button class="btn" id="gn" ${rn.error ? 'disabled' : ''}>Guardar nota</button>
-        <div id="nr" role="status">${rn.error ? '<div class="nota">No se pudo leer tu nota. Recarga la página antes de escribir.</div>' : ''}</div></section>
+        <div id="nr" role="status">${rn.error ? '<div class="nota">No se pudo leer tu nota. Recarga la página antes de escribir.</div>' : pendiente ? '<div class="nota">Recuperamos lo que no alcanzaste a guardar. Presiona Guardar nota.</div>' : ''}</div></section>
       <section class="bloque"><h2>Verificación de la copia</h2>
         <p class="pequeno">Se calcula en tu navegador la huella SHA-256 del texto guardado. Si coincide, el texto no cambió desde la descarga. No asegura que sea idéntico al original.</p>
         ${huella ? `<div class="huella" aria-label="Huella SHA-256">${huella.map((g) => `<span>${esc(g)}</span>`).join('')}</div>` : '<p class="pequeno">Este documento no tiene huella registrada.</p>'}
@@ -785,11 +816,16 @@ async function viewDoc(id) {
     sigo = !sigo; b.textContent = sigo ? 'Dejar de seguir' : 'Seguir'; b.setAttribute('aria-pressed', sigo);
     avisar(sigo ? 'Siguiendo este dictamen' : 'Dejaste de seguir este dictamen');
   };
+  $('#nt').oninput = (ev) => {
+    if (ev.target.value === guardada) localStorage.removeItem(claveBorrador);
+    else localStorage.setItem(claveBorrador, ev.target.value);
+  };
   $('#gn').onclick = async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
-    const nota = $('#nt').value, caja = $('#nr');
+    const campo = $('#nt'), nota = campo.value, caja = $('#nr');
     const { error: er } = await sb.from('notas').upsert({ documento_id: id, texto: nota }, { onConflict: 'usuario,documento_id' });
     b.disabled = false;
+    if (!er) { guardada = nota; if (campo.value === nota) localStorage.removeItem(claveBorrador); }
     caja.innerHTML = `<div class="nota ${er ? '' : 'bien'}">${er ? 'No se pudo guardar. Detalle: ' + esc(er.message) : 'Nota guardada.'}</div>`;
   };
 }
@@ -888,7 +924,7 @@ function viewAyuda() {
   pintar('a', `<div class="ancho estado pagina ayuda-texto"><h1>Ayuda</h1>
     <h2>Cómo buscar</h2><ul><li>Escribe el problema con tus palabras. Todas deben aparecer en el dictamen.</li><li>Usa comillas para una frase exacta, por ejemplo "feriado legal".</li><li>Pon un guion delante de una palabra para excluirla.</li><li>Combina la búsqueda con los filtros de materia, año, mes y tipo de número.</li></ul>
     <h2>Qué es la coincidencia</h2><p>Indica qué tanto se parece el dictamen a lo que escribiste, comparado solo por las palabras. No dice si el dictamen resuelve tu caso ni si sigue vigente.</p>
-    <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Seguir. Todo queda en Mis dictámenes. Lo marcado se guarda en el navegador que estés usando.</p>
+    <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Seguir. Todo queda en Mis dictámenes. Todo queda en tu cuenta: lo encuentras desde cualquier computador.</p>
     <h2>Qué contiene</h2><p>Todos los dictámenes generales y municipales de la Contraloría General de la República desde 2016, de cualquier tema y no solo de educación. Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
 }
 
@@ -920,7 +956,7 @@ async function iniciar(session) {
   if (!session) cerrarSesion();
   state.session = session;
   // El servidor decide quién ve el estado del sistema; aquí solo se muestra u oculta el menú.
-  if (session) { avisoAcceso = null; state.revisor = (await sb.rpc('es_revisor')).data === true; }
+  if (session) { avisoAcceso = null; state.revisor = (await sb.rpc('es_revisor')).data === true; await cargarMarcas(); }
   route();
 }
 window.addEventListener('hashchange', () => { if (state.session) route(); });
