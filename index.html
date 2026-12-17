@@ -408,7 +408,9 @@ function legible(t) {
 }
 const url = (u) => (/^https?:\/\//i.test(u || '') ? esc(u) : '#');
 const num = (n) => Number(n ?? 0).toLocaleString('es-CL');
-const fcorta = (d) => (d ? d.slice(0, 10).split('-').reverse().join('-') : 'sin fecha');
+// Las horas vienen en UTC: el día se toma en Chile para no mostrar la fecha de mañana.
+const diaLocal = (d) => (d.length > 10 ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Santiago' }) : d);
+const fcorta = (d) => (d ? diaLocal(d).split('-').reverse().join('-') : 'sin fecha');
 const flarga = (d) => { if (!d) return 'Sin fecha'; const [a, m, dia] = d.split('-').map(Number); return `${dia} de ${MESES[m - 1]} de ${a}`; };
 const momento = (d) => (d ? new Date(d).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin dato');
 const insigniaEstado = (e) => (e ? `<span class="insignia">${esc(e)}</span>` : '<span class="insignia aviso">Vigencia sin revisar</span>');
@@ -863,9 +865,10 @@ async function idsMios() {
   const ids = new Set(mios.includes('marcados') ? state.marks.map((m) => m.id) : []);
   for (const [clave, tabla] of [['seguidos', 'seguimientos'], ['notas', 'notas']]) {
     if (!mios.includes(clave)) continue;
-    const { data, error } = await sb.from(tabla).select('documento_id');
+    const { data, error } = await sb.from(tabla).select(clave === 'notas' ? 'documento_id,texto' : 'documento_id');
     if (error) throw error;
-    data.forEach((x) => ids.add(x.documento_id));
+    // Una nota borrada deja la fila vacía: no cuenta.
+    data.filter((x) => clave !== 'notas' || (x.texto || '').trim()).forEach((x) => ids.add(x.documento_id));
   }
   return [...ids];
 }
