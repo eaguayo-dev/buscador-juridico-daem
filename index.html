@@ -47,7 +47,9 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .nota.bien{background:var(--verde);border-left-color:var(--petroleo)}
 
 /* Barra superior */
-.barra{background:var(--blanco);border-bottom:1px solid var(--linea)}
+.barra{position:sticky;top:0;z-index:40;background:var(--blanco);border-bottom:1px solid var(--linea)}
+/* Lo que se desplaza a la vista no debe quedar bajo la barra fija. */
+html{scroll-padding-top:var(--alto-barra,77px)}
 .barra .ancho{display:flex;align-items:center;gap:24px;min-height:76px}
 .marca{display:flex;align-items:center;gap:16px;text-decoration:none;color:var(--negro)}
 .marca img{width:150px;height:auto;display:block}
@@ -65,7 +67,7 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 /* El nombre aparece de inmediato al pasar el puntero o al enfocar con el teclado. */
 @media(min-width:921px){
   /* Los filtros quedan a la vista mientras se recorren los resultados. */
-  .lateral{position:sticky;top:0;max-height:100vh;overflow-y:auto;scrollbar-width:thin;margin:-16px -4px 0;padding:16px 4px}
+  .lateral{position:sticky;top:var(--alto-barra,77px);max-height:calc(100vh - var(--alto-barra,77px));overflow-y:auto;scrollbar-width:thin;margin:-16px -4px 0;padding:16px 4px}
   .lateral>*{flex:none}
   .menu a:hover::after,.menu a:focus-visible::after{content:attr(data-nombre);position:absolute;top:calc(100% - 8px);left:50%;transform:translateX(-50%);z-index:20;white-space:nowrap;padding:6px 10px;border-radius:6px;background:var(--negro);color:var(--blanco);font-size:13px;font-weight:500}
 }
@@ -483,8 +485,15 @@ function barra(activa) {
     <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Mis dictámenes', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/ayuda', 'Ayuda', 'a', I.ayuda)}${state.revisor ? item('#/estado', 'Estado del sistema', 'e', I.estado) : ''}</nav>
     <div class="cuenta"><span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
 }
+// El alto de la barra cambia en tablet: se mide para ubicar lo que queda debajo.
+function medirBarra() {
+  const b = $('.barra'); if (b) document.documentElement.style.setProperty('--alto-barra', `${b.offsetHeight}px`);
+}
+window.addEventListener('resize', medirBarra);
+document.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') medirBarra(); }, true);
 function pintar(activa, cuerpo) {
   app.innerHTML = barra(activa) + `<main>${cuerpo}</main>`;
+  medirBarra();
   $('#salir').onclick = async () => { localStorage.removeItem(claveVistos()); await sb.auth.signOut(); cerrarSesion(); route(); };
 }
 function cerrarSesion() { state.session = null; state.marks = []; state.revisor = false; state.resumen = null; state.materias = null; Object.assign(state, inicial()); $$('dialog').forEach((d) => d.close()); }
