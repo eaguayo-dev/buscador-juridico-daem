@@ -1154,6 +1154,15 @@ async function iniciar(session) {
   if (session) { avisoAcceso = null; state.revisor = (await sb.rpc('es_revisor')).data === true; await conCarga('Entrando', cargarMarcas()); }
   route();
 }
+// La lupa del menú vuelve al inicio limpio. "Volver a los resultados" sí conserva la búsqueda.
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.menu a[href="#/buscar"]') || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  clearTimeout(relojBusqueda); cerrarSugerencias(); consulta++;
+  Object.assign(state, inicial(), { scroll: 0 });
+  if (location.hash === '#/buscar') route(); else location.hash = '#/buscar';
+  window.scrollTo(0, 0);
+});
 window.addEventListener('hashchange', () => { if (state.session) route(); });
 // setTimeout: supabase-js no permite llamar a su API dentro del mismo aviso de sesión.
 sb.auth.onAuthStateChange((ev, s) => {
