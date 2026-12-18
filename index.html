@@ -81,7 +81,7 @@ html{scroll-padding-top:var(--alto-barra,77px)}
 .portada{background:var(--petroleo);color:var(--blanco);padding:64px 64px 0;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
 .portada h1{font-size:clamp(34px,4vw,52px);line-height:1.1;max-width:13em}
 .portada p{font-size:18px;max-width:34em;margin-top:20px}
-.estante{display:grid;grid-template-columns:repeat(11,1fr);gap:5px;align-items:end;height:260px;border-bottom:10px solid var(--celeste)}
+.estante{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;height:260px;border-bottom:10px solid var(--celeste)}
 .estante span{position:relative;display:flex;justify-content:center;align-items:flex-end;padding-bottom:18px;background:var(--petroleo-2);border-radius:4px 4px 0 0;height:100%}
 .estante span::before{content:'';position:absolute;top:18px;left:50%;width:min(62%,30px);height:52px;transform:translateX(-50%);background:var(--fondo);border-radius:3px}
 .estante span:nth-child(3n+2){height:91%;background:var(--celeste);color:var(--petroleo)}
@@ -504,8 +504,8 @@ function cerrarSesion() { state.session = null; state.marks = []; state.revisor 
 function viewLogin() {
   document.title = 'Ingresar, Buscador jurídico DAEM Galvarino';
   app.innerHTML = `<main class="acceso"><div class="portada oscuro">
-    <div><h1>Dictámenes de la Contraloría, a mano</h1><p>Busca en el texto completo, abre el original y comprueba que la copia guardada no ha cambiado. Reúne los años 2016 a 2026.</p></div>
-    <div class="estante" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => `<span><b>${2016 + i}</b></span>`).join('')}</div></div>
+    <div><h1>Dictámenes de la Contraloría, a mano</h1><p>Busca en el texto completo, abre el original y comprueba que la copia guardada no ha cambiado. Reúne los años 2015 a 2026.</p></div>
+    <div class="estante" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<span><b>${2015 + i}</b></span>`).join('')}</div></div>
     <div class="entrada"><div>${logo(250)}
     <div><h2>Ingresar</h2><p style="margin-top:8px">Usa tu cuenta institucional de Google.</p></div>
     ${avisoAcceso ? `<div class="nota" role="alert">${esc(avisoAcceso)}</div>` : ''}
@@ -524,7 +524,7 @@ window.addEventListener('pageshow', (e) => { if (e.persisted && !state.session) 
 function anios() {
   const datos = state.resumen?.por_anio || [];
   if (datos.length) return datos.filter((x) => x.anio != null);
-  return Array.from({ length: 11 }, (_, i) => ({ anio: 2016 + i, n: null }));
+  return Array.from({ length: 12 }, (_, i) => ({ anio: 2015 + i, n: null }));
 }
 function selectorAnios() {
   const lista = anios(), max = Math.max(...lista.map((x) => x.n || 0), 1);
@@ -604,7 +604,7 @@ function activosHTML() {
   ];
   return lista.length ? `<div class="activos" aria-label="Filtros activos">${lista.join('')}</div>` : '';
 }
-const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde 2016${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.`;
+const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde 2015${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.`;
 function resultadosHTML() { return activosHTML() + cuerpoResultados(); }
 function cuerpoResultados() {
   if (state.cargando && !state.res.length) return `<div class="vacio cargando" aria-label="Buscando">${'<span style="width:30%"></span><span></span><span style="width:80%;margin-bottom:28px"></span>'.repeat(3)}</div>`;
@@ -1085,7 +1085,7 @@ function queHay() {
   if (!r?.por_anio?.length) return '';
   const actual = r.por_anio.filter((x) => x.anio != null).at(-1);
   return `<div class="hay"><div><b>${num(actual.n)}</b><span>dictámenes de ${actual.anio}</span></div><div><b>${esc(fcorta(r.mas_reciente))}</b><span>fecha del más reciente</span></div><div><b>${esc(fcorta(r.ultima_descarga))}</b><span>última actualización</span></div></div>
-    <div class="nota falta"><b>Lo que todavía no está:</b> dictámenes anteriores a 2016, y las fuentes Poder Judicial, Ley Chile de la BCN y Dirección del Trabajo. Si no encuentras algo de esos, búscalo en su sitio oficial.</div>`;
+    <div class="nota falta"><b>Lo que todavía no está:</b> dictámenes anteriores a 2015, y las fuentes Poder Judicial, Ley Chile de la BCN y Dirección del Trabajo. Si no encuentras algo de esos, búscalo en su sitio oficial.</div>`;
 }
 
 async function viewNovedades(materia = '') {
@@ -1120,7 +1120,7 @@ function viewAyuda() {
     <h2>Cómo buscar</h2><ul><li>Escribe el problema con tus palabras. Todas deben aparecer en el dictamen.</li><li>Usa comillas para una frase exacta, por ejemplo "feriado legal".</li><li>Pon un guion delante de una palabra para excluirla.</li><li>Combina la búsqueda con los filtros de materia, año, mes y tipo de número.</li></ul>
     <h2>Qué es la coincidencia</h2><p>Indica qué tanto se parece el dictamen a lo que escribiste, comparado solo por las palabras. Puedes verla como porcentaje o como nivel: alta desde 70, media desde 40 y baja bajo eso. No dice si el dictamen resuelve tu caso ni si sigue vigente.</p>
     <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Seguir. Todo queda en Mis dictámenes. Todo queda en tu cuenta: lo encuentras desde cualquier computador.</p>
-    <h2>Qué contiene</h2><p>Todos los dictámenes generales y municipales de la Contraloría General de la República desde 2016, de cualquier tema y no solo de educación. Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
+    <h2>Qué contiene</h2><p>Todos los dictámenes generales y municipales de la Contraloría General de la República desde 2015, de cualquier tema y no solo de educación. Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
 }
 
 // Todo el cuadro de un dictamen abre su ficha, salvo botones, enlaces o texto seleccionado.
