@@ -1013,13 +1013,15 @@ async function viewEstado() {
   if (mio !== turno) return;
   if (error || !r) return pintar('e', `<div class="ancho estado">${cabeza}<div class="nota" role="alert" style="margin-top:24px">No se pudo leer el estado. Detalle: ${esc(error?.message || 'sin datos')}</div></div>`);
   state.resumen = r;
+  const verDescargas = Number(localStorage.getItem('descargas')) || 10;
   const porAnio = r.por_anio || [], max = Math.max(...porAnio.map((x) => x.n), 1);
   const est = { al_dia: ['Al día', 'bien'], revisar: ['Revisar', 'aviso'], fallo: ['Falló', 'aviso'], en_curso: ['En curso', ''] };
   pintar('e', `<div class="ancho estado">${cabeza}
     <div class="cifras oscuro"><div><b>${num(r.total)}</b><span>dictámenes guardados</span></div><div><b>${esc(fcorta(r.mas_antiguo))}</b><span>el más antiguo</span></div><div><b>${esc(fcorta(r.mas_reciente))}</b><span>el más reciente</span></div><div><b>${num(r.por_revisar)}</b><span>descargas por revisar en los últimos 7 días</span></div></div>
     <section class="panel"><h2>Dictámenes por año</h2><ul class="grafico">${porAnio.map((x) => `<li><b>${num(x.n)}</b><i style="height:${(x.n / max) * 78}%"></i><span>${esc(x.anio)}</span></li>`).join('')}</ul></section>
-    <section class="panel"><h2>Últimas descargas</h2><div class="tabla" tabindex="0" role="region" aria-label="Últimas descargas"><table><thead><tr><th>Inicio</th><th>Fuente</th><th>Estado</th><th class="num">Esperados</th><th class="num">Guardados</th></tr></thead>
-    <tbody>${(r.descargas || []).map((d) => { const [t, c] = est[d.estado] || [d.estado, '']; return `<tr><td>${esc(momento(d.inicio))}</td><td>${esc(FUENTES[d.fuente] || d.fuente)}</td><td><span class="insignia ${c}">${esc(t)}</span></td><td class="num">${d.esperados != null ? num(d.esperados) : 'sin dato'}</td><td class="num">${d.guardados != null ? num(d.guardados) : 'sin dato'}</td></tr>`; }).join('') || '<tr><td colspan="5">Todavía no hay descargas registradas.</td></tr>'}</tbody></table></div></section></div>`);
+    <section class="panel"><h2>Últimas descargas</h2><div class="cantidad"><span id="cd">Mostrar</span><div class="segmento" role="group" aria-labelledby="cd">${[5, 10, 25, 50].map((n) => `<button type="button" data-descargas="${n}" aria-pressed="${verDescargas === n}">${n}</button>`).join('')}</div></div><div class="tabla" tabindex="0" role="region" aria-label="Últimas descargas"><table><thead><tr><th>Inicio</th><th>Fuente</th><th>Estado</th><th class="num">Esperados</th><th class="num">Guardados</th></tr></thead>
+    <tbody>${(r.descargas || []).slice(0, verDescargas).map((d) => { const [t, c] = est[d.estado] || [d.estado, '']; return `<tr><td>${esc(momento(d.inicio))}</td><td>${esc(FUENTES[d.fuente] || d.fuente)}</td><td><span class="insignia ${c}">${esc(t)}</span>${d.motivo ? `<div>${esc(d.motivo)}</div>` : ''}</td><td class="num">${d.esperados != null ? num(d.esperados) : 'sin dato'}</td><td class="num">${d.guardados != null ? num(d.guardados) : 'sin dato'}</td></tr>`; }).join('') || '<tr><td colspan="5">Todavía no hay descargas registradas.</td></tr>'}</tbody></table></div></section></div>`);
+  $$('[data-descargas]').forEach((b) => (b.onclick = () => { localStorage.setItem('descargas', b.dataset.descargas); turno++; viewEstado(); }));
 }
 
 /* ---------- Aviso de carga ---------- */
