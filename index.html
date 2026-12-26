@@ -623,7 +623,7 @@ function activosHTML() {
 }
 const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde 2015${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.`;
 // Dirección del Trabajo vive en Cloudflare. Sin dirección configurada, no aparece.
-const DT_URL = '';
+const DT_URL = 'https://buscador-dt.daem-galvarino.workers.dev';
 const FUENTES_BUSQUEDA = [['todas', 'Todas'], ['cgr', 'Contraloría'], ['dt', 'Dirección del Trabajo']];
 async function buscarDT() {
   const q = state.q;
