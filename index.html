@@ -46,6 +46,14 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .nota{font-size:14px;line-height:1.5;padding:12px 14px;border-radius:8px;background:var(--ambar);border-left:4px solid var(--ambar-borde)}
 .resumen-ia{font-size:14px;line-height:1.6;padding:4px 16px;margin-bottom:12px;border-radius:8px;background:var(--blanco);border:1px solid var(--linea)}
 .resumen-ia p{margin:10px 0}
+.resumen-ia section{border-top:1px solid var(--linea)}
+.resumen-ia mark{color:var(--negro);border-radius:3px;padding:1px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.resumen-ia mark.coincide{background:var(--ambar)}
+.resumen-ia mark.difiere{background:#F9DAD5}
+.sirve{display:inline-block;margin-left:8px;padding:0 8px;border-radius:4px;font-size:12px;font-weight:600}
+.sirve.si{background:var(--verde)}
+.sirve.parcial{background:var(--ambar)}
+.sirve.no{background:#F9DAD5}
 .nota.bien{background:var(--verde);border-left-color:var(--petroleo)}
 
 /* Barra superior */
@@ -638,6 +646,11 @@ async function sugerirTerminos() {
 }
 // El número de cada dictamen dentro del resumen lleva a la Contraloría.
 const conEnlaces = (texto, lista) => lista.reduce((t, r) => t.split(esc(r.numero)).join(`<a href="${url(r.url_original)}" target="_blank" rel="noopener">${esc(r.numero)}</a>`), esc(texto));
+const SIRVE = { si: 'Sirve', parcial: 'Sirve en parte', no: 'No sirve' };
+function fichasHTML(x, lista) {
+  return (x.dictamenes || []).map((d) => `<section><p><b>Dictamen ${conEnlaces(d.numero, lista)}</b> <span class="sirve ${d.sirve in SIRVE ? d.sirve : 'parcial'}">${SIRVE[d.sirve] || 'Revisar'}</span></p>
+    <p>${conEnlaces(d.indica, lista)}</p>${d.coincide ? `<p><mark class="coincide"><b>Por qué puede servir:</b> ${conEnlaces(d.coincide, lista)}</mark></p>` : ''}${d.difiere ? `<p><mark class="difiere"><b>Ojo, no coincide:</b> ${conEnlaces(d.difiere, lista)}</mark></p>` : ''}</section>`).join('') + `<p><b>En resumen:</b> ${conEnlaces(x.conclusion, lista)}</p>`;
+}
 // Resumen con IA. Quien busca elige qué niveles de coincidencia entran, hasta 10 dictámenes.
 const NIVELES = [['alta', 'Solo alta', 70], ['media', 'Alta y media', 40], ['todas', 'Todas', 0]];
 function paraResumir() {
@@ -654,7 +667,7 @@ function resumenHTML() {
   else if (x.cargando) cuerpo = '<p role="status">Claude está resumiendo…</p>';
   else if (x.error) cuerpo = `<p role="alert">${esc(x.error)} <button type="button" class="enlace" id="ri">Reintentar</button></p>`;
   else cuerpo = `<div class="resumen-ia" role="region" aria-label="Resumen de Claude"><p><b>Resumen hecho por Claude, una inteligencia artificial. Puede cometer errores.</b> Confirma cada dictamen en la Contraloría.</p>
-    <p style="white-space:pre-line">${conEnlaces(x.texto, lista)}</p>${x.recortado ? '<p>Algún dictamen era muy largo y Claude solo leyó el comienzo.</p>' : ''}
+    ${fichasHTML(x.texto, lista)}${x.recortado ? '<p>Algún dictamen era muy largo y Claude solo leyó el comienzo.</p>' : ''}
     ${Number(state.total) > lista.length ? `<p><b>Esto cubre solo ${lista.length} de ${num(state.total)} resultados.</b> Revisa los demás más abajo antes de decidir.</p>` : ''}</div>`;
   return elegir + cuerpo;
 }
