@@ -44,14 +44,20 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .insignia.aviso{background:var(--ambar)}
 .insignia.bien{background:var(--verde)}
 .nota{font-size:14px;line-height:1.5;padding:12px 14px;border-radius:8px;background:var(--ambar);border-left:4px solid var(--ambar-borde)}
-.resumen-ia{font-size:14px;line-height:1.6;padding:4px 16px;margin-bottom:12px;border-radius:8px;background:var(--blanco);border:1px solid var(--linea)}
-.resumen-ia p{margin:10px 0}
-.resumen-ia section{border-top:1px solid var(--linea)}
-.resumen-ia mark{color:var(--negro);border-radius:3px;padding:1px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.resumen-ia mark.difiere{background:var(--ambar)}
-.sirve{display:inline-block;margin-left:8px;padding:0 8px;border-radius:4px;font-size:12px;font-weight:600}
-.sirve.si{background:var(--verde)}
-.sirve.parcial,.sirve.no{background:var(--ambar)}
+.ayudante{font-size:14px;line-height:1.55;padding:18px 20px;margin:0 0 12px;border-radius:8px;background:var(--blanco);border:1px solid var(--linea)}
+.ayudante h3{font-size:16px;margin:0 0 4px}
+.ayudante p{margin:8px 0}
+.ayudante .aviso,.ayudante .revisar{color:#3F5A60;font-size:13px}
+.ayudante .elegir{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+.ayudante .conclusion{margin-top:16px;padding-top:14px;border-top:1px solid var(--linea);font-size:15px;font-weight:600}
+.ayudante ul{list-style:none;margin:0;padding:0}
+.ayudante li{padding:10px 0;border-top:1px solid var(--linea)}
+.ayudante li p{margin:2px 0}
+.ayudante .cab{display:flex;align-items:center;gap:10px}
+.ayudante summary{cursor:pointer;padding:10px 0;border-top:1px solid var(--linea);color:var(--petroleo)}
+.sirve{padding:0 8px;border-radius:4px;border:1px solid var(--linea);font-size:12px}
+.sirve.si{background:var(--verde);border-color:var(--verde)}
+.otras{font-size:14px;margin:0 0 20px}
 .nota.bien{background:var(--verde);border-left-color:var(--petroleo)}
 
 /* Barra superior */
@@ -627,7 +633,7 @@ function cuerpoResultados() {
 function sugerenciaHTML() {
   if (!state.q) return '';
   const x = state.sug?.q === state.q ? state.sug : null;
-  if (!x) return `<p><button type="button" class="btn chico sec" id="ia">¿No era lo que buscabas? Probar con términos legales de Claude (IA)</button> Usa Claude, una inteligencia artificial, que recibe tu consulta. No pongas nombres ni RUT.</p>`;
+  if (!x) return `<p class="otras">¿No encuentras lo que buscas? <button type="button" class="enlace" id="ia">Pedir a Claude otras palabras</button></p>`;
   if (x.cargando) return '<p role="status">Preguntando a la IA…</p>';
   if (x.error) return `<p role="alert">${esc(x.error)} <button type="button" class="enlace" id="ia">Reintentar</button></p>`;
   return `<p role="status">Sugerencia: <b>${esc(x.consulta)}</b> <button type="button" class="btn chico" id="ia-usar">Buscar así</button></p>`;
@@ -644,10 +650,16 @@ async function sugerirTerminos() {
 }
 // El número de cada dictamen dentro del resumen lleva a la Contraloría.
 const conEnlaces = (texto, lista) => lista.reduce((t, r) => t.split(esc(r.numero)).join(`<a href="${url(r.url_original)}" target="_blank" rel="noopener">${esc(r.numero)}</a>`), esc(texto));
-const SIRVE = { si: 'Sirve', parcial: 'Sirve en parte', no: 'No sirve' };
+const SIRVE = { si: 'Sirve', parcial: 'Sirve en parte', no: 'No responde' };
+// Primero la conclusión, luego los que sirven. Los que no responden quedan plegados.
 function fichasHTML(x, lista) {
-  return (x.dictamenes || []).map((d) => `<section><p><b>Dictamen ${conEnlaces(d.numero, lista)}</b> <span class="sirve ${d.sirve in SIRVE ? d.sirve : 'parcial'}">${SIRVE[d.sirve] || 'Revisar'}</span></p>
-    <p>${conEnlaces(d.indica, lista)}</p>${d.coincide ? `<p><b>Por qué puede servir:</b> ${conEnlaces(d.coincide, lista)}</p>` : ''}${d.difiere ? `<p><mark class="difiere"><b>Ojo, no coincide:</b> ${conEnlaces(d.difiere, lista)}</mark></p>` : ''}</section>`).join('') + `<p><b>En resumen:</b> ${conEnlaces(x.conclusion, lista)}</p>`;
+  const orden = { si: 0, parcial: 1, no: 2 };
+  const todos = [...(x.dictamenes || [])].sort((a, b) => (orden[a.sirve] ?? 1) - (orden[b.sirve] ?? 1));
+  const ficha = (d) => `<li><p class="cab"><b>${conEnlaces(d.numero, lista)}</b><span class="sirve ${d.sirve === 'si' ? 'si' : ''}">${SIRVE[d.sirve] || 'Revisar'}</span></p>
+    <p>${conEnlaces(d.indica, lista)}</p>${d.revisar ? `<p class="revisar">Revisa: ${conEnlaces(d.revisar, lista)}</p>` : ''}</li>`;
+  const utiles = todos.filter((d) => d.sirve !== 'no'), resto = todos.filter((d) => d.sirve === 'no');
+  return `<p class="conclusion">${conEnlaces(x.conclusion, lista)}</p>${utiles.length ? `<ul>${utiles.map(ficha).join('')}</ul>` : ''}
+    ${resto.length ? `<details><summary>${resto.length === 1 ? '1 dictamen no responde' : `${resto.length} dictámenes no responden`} tu consulta</summary><ul>${resto.map(ficha).join('')}</ul></details>` : ''}`;
 }
 // Resumen con IA. Quien busca elige qué niveles de coincidencia entran, hasta 10 dictámenes.
 const NIVELES = [['alta', 'Solo alta', 70], ['media', 'Alta y media', 40], ['todas', 'Todas', 0]];
@@ -659,15 +671,16 @@ const claveResumen = () => `${state.q}|${paraResumir().map((r) => r.id)}`;
 function resumenHTML() {
   if (!state.q) return '';
   const lista = paraResumir(), x = state.resumen?.clave === claveResumen() ? state.resumen : null;
-  const elegir = `<div class="cantidad"><span id="cn">Coincidencia a resumir</span><div class="segmento" role="group" aria-labelledby="cn">${NIVELES.map(([k, t]) => `<button type="button" data-niveles="${k}" aria-pressed="${(state.niveles || 'media') === k}">${t}</button>`).join('')}</div></div>`;
-  let cuerpo;
-  if (!x) cuerpo = `<p><button type="button" class="btn chico sec" id="ri" ${lista.length ? '' : 'disabled'}>Resumir ${lista.length} con Claude (IA)</button> Claude, una inteligencia artificial, recibe tu consulta. No pongas nombres ni RUT.</p>`;
-  else if (x.cargando) cuerpo = '<p role="status">Claude está resumiendo…</p>';
-  else if (x.error) cuerpo = `<p role="alert">${esc(x.error)} <button type="button" class="enlace" id="ri">Reintentar</button></p>`;
-  else cuerpo = `<div class="resumen-ia" role="region" aria-label="Resumen de Claude"><p><b>Resumen hecho por Claude, una inteligencia artificial. Puede cometer errores.</b> Confirma cada dictamen en la Contraloría.</p>
-    ${fichasHTML(x.texto, lista)}${x.recortado ? '<p>Algún dictamen era muy largo y Claude solo leyó el comienzo.</p>' : ''}
-    ${Number(state.total) > lista.length ? `<p><b>Esto cubre solo ${lista.length} de ${num(state.total)} resultados.</b> Revisa los demás más abajo antes de decidir.</p>` : ''}</div>`;
-  return elegir + cuerpo;
+  const elegir = `<div class="segmento" role="group" aria-label="Coincidencia a resumir">${NIVELES.map(([k, t]) => `<button type="button" data-niveles="${k}" aria-pressed="${(state.niveles || 'media') === k}">${t}</button>`).join('')}</div>`;
+  let cuerpo = '';
+  if (x?.cargando) cuerpo = '<p role="status">Claude está resumiendo…</p>';
+  else if (x?.error) cuerpo = `<p role="alert">${esc(x.error)}</p>`;
+  else if (x) cuerpo = `<div role="region" aria-label="Resumen de Claude">${fichasHTML(x.texto, lista)}${x.recortado ? '<p class="revisar">Algún dictamen era muy largo y Claude solo leyó el comienzo.</p>' : ''}
+    ${Number(state.total) > lista.length ? `<p class="revisar">Resume ${lista.length} de ${num(state.total)} resultados. Los demás están más abajo.</p>` : ''}</div>`;
+  const boton = x && !x.error ? '' : `<button type="button" class="btn chico" id="ri" ${lista.length ? '' : 'disabled'}>Resumir ${lista.length}</button>`;
+  return `<section class="ayudante" aria-labelledby="ayt"><h3 id="ayt">Resumen con Claude</h3>
+    <p class="aviso">Claude es una inteligencia artificial y puede cometer errores: confirma en la Contraloría. No escribas nombres ni RUT.</p>
+    <div class="elegir">${elegir}${boton}</div>${cuerpo}</section>`;
 }
 async function resumir() {
   const clave = claveResumen(), ids = paraResumir().map((r) => r.id);
