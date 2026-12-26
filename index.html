@@ -44,6 +44,8 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .insignia.aviso{background:var(--ambar)}
 .insignia.bien{background:var(--verde)}
 .nota{font-size:14px;line-height:1.5;padding:12px 14px;border-radius:8px;background:var(--ambar);border-left:4px solid var(--ambar-borde)}
+.resumen-ia{font-size:14px;line-height:1.6;padding:4px 16px;margin-bottom:12px;border-radius:8px;background:var(--blanco);border:1px solid var(--linea)}
+.resumen-ia p{margin:10px 0}
 .nota.bien{background:var(--verde);border-left-color:var(--petroleo)}
 
 /* Barra superior */
@@ -611,21 +613,42 @@ function cuerpoResultados() {
   if (state.cargando && !state.res.length) return `<div class="vacio cargando" aria-label="Buscando">${'<span style="width:30%"></span><span></span><span style="width:80%;margin-bottom:28px"></span>'.repeat(3)}</div>`;
   if (state.error && !state.res.length) return `<div class="nota" role="alert">No se pudo buscar. Vuelve a intentarlo. Detalle: ${esc(state.error)}</div>`;
   if (!state.buscado) return `${recientesHTML()}<div class="vacio"><h3>Escribe el problema como lo contarías</h3><p>La búsqueda recorre el texto completo de cada dictamen. Puedes partir por una de estas consultas:</p><div class="ejemplos">${EJEMPLOS.map((e) => `<button type="button" data-ejemplo="${esc(e)}">${icono(I.lupa, 16)}${esc(e)}</button>`).join('')}</div></div>`;
-  if (!state.res.length) return `<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${cuantos() ? ' o quita algún filtro' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p><p>${coberturaTexto()}</p></div>`;
+  if (!state.res.length) return `${sugerenciaHTML()}<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${cuantos() ? ' o quita algún filtro' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p><p>${coberturaTexto()}</p></div>`;
   const paginas = paginasHTML();
-  return `${resumenHTML()}${paginas}<ol class="lista">${state.res.map(fila).join('')}</ol>${paginas}`;
+  return `${resumenHTML()}${sugerenciaHTML()}${paginas}<ol class="lista">${state.res.map(fila).join('')}</ol>${paginas}`;
 }
+// Ayuda para reescribir la consulta: aparece recién después de buscar.
+function sugerenciaHTML() {
+  if (!state.q) return '';
+  const x = state.sug?.q === state.q ? state.sug : null;
+  if (!x) return `<p><button type="button" class="btn chico sec" id="ia">¿No era lo que buscabas? Probar con términos legales (IA)</button> La IA recibe tu consulta. No pongas nombres ni RUT.</p>`;
+  if (x.cargando) return '<p role="status">Preguntando a la IA…</p>';
+  if (x.error) return `<p role="alert">${esc(x.error)} <button type="button" class="enlace" id="ia">Reintentar</button></p>`;
+  return `<p role="status">Sugerencia: <b>${esc(x.consulta)}</b> <button type="button" class="btn chico" id="ia-usar">Buscar así</button></p>`;
+}
+async function sugerirTerminos() {
+  const q = state.q;
+  if (q.length < 8) { state.sug = { q, error: 'Cuenta el problema con un poco más de detalle.' }; return refrescarResultados(); }
+  state.sug = { q, cargando: true }; refrescarResultados();
+  const { data, error } = await sb.functions.invoke('reescribir', { body: { relato: q } });
+  const detalle = error ? await error.context?.json?.().catch(() => null) : null;
+  if (state.sug?.q !== q) return;
+  state.sug = data?.consulta ? { q, consulta: data.consulta } : { q, error: detalle?.error || 'La IA no está disponible.' };
+  refrescarResultados();
+}
+// El número de cada dictamen dentro del resumen lleva a la Contraloría.
+const conEnlaces = (texto) => state.res.slice(0, 5).reduce((t, r) => t.split(esc(r.numero)).join(`<a href="${url(r.url_original)}" target="_blank" rel="noopener">${esc(r.numero)}</a>`), esc(texto));
 // Resumen con IA de los primeros resultados. Se descarta solo si cambian los resultados o la consulta.
 const claveResumen = () => `${state.q}|${state.res.slice(0, 5).map((r) => r.id)}`;
 function resumenHTML() {
   if (!state.q) return '';
   const x = state.resumen?.clave === claveResumen() ? state.resumen : null;
-  if (!x) return `<p><button type="button" class="btn chico sec" id="ri">Resumir los primeros ${Math.min(5, state.res.length)} con IA</button> La IA recibe tu consulta. No pongas nombres ni RUT.</p>`;
+  if (!x) return `<p><button type="button" class="btn chico sec" id="ri">Resumir ${state.orden === 'fecha' ? 'los ' + Math.min(5, state.res.length) + ' más recientes' : 'los ' + Math.min(5, state.res.length) + ' más relevantes'} con IA</button> La IA recibe tu consulta. No pongas nombres ni RUT.</p>`;
   if (x.cargando) return '<div class="nota" role="status">Resumiendo…</div>';
   if (x.error) return `<div class="nota" role="alert">${esc(x.error)} <button type="button" class="enlace" id="ri">Reintentar</button></div>`;
-  return `<div class="nota" role="region" aria-label="Resumen de la IA"><p><b>Recuerda: esto es una IA y puede cometer errores.</b> Confirma cada dictamen en la Contraloría.</p>
-    <p style="white-space:pre-line">${esc(x.texto)}</p>${x.recortado ? '<p>Algún dictamen era muy largo y la IA solo leyó el comienzo.</p>' : ''}
-    <p>Leídos: ${state.res.slice(0, 5).map((r) => `<a href="${url(r.url_original)}" target="_blank" rel="noopener">${esc(r.numero)}</a>`).join(', ')}</p></div>`;
+  return `<div class="resumen-ia" role="region" aria-label="Resumen de la IA"><p><b>Recuerda: esto es una IA y puede cometer errores.</b> Confirma cada dictamen en la Contraloría.</p>
+    <p style="white-space:pre-line">${conEnlaces(x.texto)}</p>${x.recortado ? '<p>Algún dictamen era muy largo y la IA solo leyó el comienzo.</p>' : ''}
+    ${Number(state.total) > 5 ? `<p><b>Esto cubre solo 5 de ${num(state.total)} resultados.</b> Revisa los demás más abajo antes de decidir.</p>` : ''}</div>`;
 }
 async function resumir() {
   const clave = claveResumen();
@@ -727,8 +750,7 @@ function viewBuscar() {
     <form class="buscador" id="sf" role="search">${icono(I.lupa, 22)}<label for="q" class="oculto">Consulta</label><input id="q" value="${esc(state.q)}" placeholder="Ej.: descuento de remuneraciones por atrasos" autocomplete="off" enterkeyhint="search"><button class="btn" type="submit">Buscar</button></form>
     <div class="sugerencias" id="sug" aria-label="Sugerencias mientras escribes" hidden></div></div>
     <p class="ayuda">Usa comillas para una frase exacta y un guion delante de una palabra para excluirla.</p>
-    <p class="ayuda"><button type="button" class="btn chico sec" id="ia">Pasar mi relato a términos legales (IA)</button> Una IA externa (Claude o Gemini) recibe lo que escribas. No pongas nombres ni RUT.</p>
-    <p class="ayuda" id="ia-res" role="status"></p><p class="cobertura" id="cob">${coberturaTexto()}</p></div></div>
+    <p class="cobertura" id="cob">${coberturaTexto()}</p></div></div>
     <div class="ancho cuerpo"><aside class="lateral" aria-label="Filtros">
       <div id="marcados">${marcadosHTML()}</div>
       <div id="panel" style="display:contents">${panelHTML()}</div>
@@ -736,19 +758,6 @@ function viewBuscar() {
     <section class="resultados" aria-labelledby="cnt"><div class="encabezado"><h2 id="cnt" aria-live="polite">${titulo()}</h2><div class="controles"><div class="cantidad"><span id="cm">Mostrar</span><div class="segmento" role="group" aria-labelledby="cm">${CANTIDADES.map((n) => `<button type="button" data-cantidad="${n}" aria-pressed="${state.cantidad === n}">${n}</button>`).join('')}</div></div><div class="segmento" role="group" aria-label="Ordenar">${orden('relevancia', 'Relevancia')}${orden('fecha', 'Más recientes')}</div></div></div>
     <div id="lst">${resultadosHTML()}</div></section></div>`);
 
-  $('#ia').onclick = async () => {
-    const relato = $('#q').value.trim(), caja = $('#ia-res');
-    if (relato.length < 8) return (caja.textContent = 'Primero escribe el problema en el cuadro de búsqueda.');
-    clearTimeout(relojBusqueda);
-    caja.textContent = 'Preguntando a la IA…';
-    const { data, error } = await sb.functions.invoke('reescribir', { body: { relato } });
-    if (error || !data?.consulta) {
-      const detalle = await error?.context?.json().catch(() => null);
-      return (caja.textContent = detalle?.error || 'La IA no está disponible. Busca sin ella.');
-    }
-    caja.innerHTML = `Sugerencia: <b>${esc(data.consulta)}</b> <button type="button" class="btn chico" id="ia-usar">Buscar así</button>`;
-    $('#ia-usar').onclick = () => { $('#q').value = data.consulta; lanzar(data.consulta); };
-  };
   $('#q').onfocus = (e) => { cargarTodasMaterias(); if (e.target.value) sugerir(e.target.value); };
   $('#sf').onsubmit = (e) => { e.preventDefault(); vistaActual++; clearTimeout(relojVista); cerrarSugerencias(); clearTimeout(relojBusqueda); lanzar($('#q').value); };
   // Busca solo, tras una pausa corta al escribir.
@@ -861,6 +870,8 @@ function refrescarMarcas() {
 function enlazarLista() {
   const l = $('#lst'); if (!l) return;
   const ri = $('#ri', l); if (ri) ri.onclick = resumir;
+  const ia = $('#ia', l); if (ia) ia.onclick = sugerirTerminos;
+  const usar = $('#ia-usar', l); if (usar) usar.onclick = () => { $('#q').value = state.sug.consulta; lanzar(state.sug.consulta); };
   $$('[data-fuera]', l).forEach((b) => (b.onclick = () => {
     const f = state.sel, c = b.dataset.fuera;
     if (c === 'frase' || c === 'sin') f[c] = '';
