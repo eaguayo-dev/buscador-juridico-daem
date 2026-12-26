@@ -1,0 +1,11 @@
+name = "buscador-dt"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+account_id = "481386740976a4742c1f2f42077a6ed9"
+workers_dev = true
+preview_urls = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dictamenes-dt"
+database_id = "2edfd974-9d8c-4b84-b88b-465321b9ba7e"
