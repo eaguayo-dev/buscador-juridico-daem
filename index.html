@@ -706,7 +706,7 @@ function viewBuscar() {
     <form class="buscador" id="sf" role="search">${icono(I.lupa, 22)}<label for="q" class="oculto">Consulta</label><input id="q" value="${esc(state.q)}" placeholder="Ej.: descuento de remuneraciones por atrasos" autocomplete="off" enterkeyhint="search"><button class="btn" type="submit">Buscar</button></form>
     <div class="sugerencias" id="sug" aria-label="Sugerencias mientras escribes" hidden></div></div>
     <p class="ayuda">Usa comillas para una frase exacta y un guion delante de una palabra para excluirla.</p>
-    <p class="ayuda"><button type="button" class="btn chico sec" id="ia">Pasar mi relato a términos legales (IA)</button> Gemini, de Google, recibe lo que escribas. No pongas nombres ni RUT.</p>
+    <p class="ayuda"><button type="button" class="btn chico sec" id="ia">Pasar mi relato a términos legales (IA)</button> Una IA externa (Claude o Gemini) recibe lo que escribas. No pongas nombres ni RUT.</p>
     <p class="ayuda" id="ia-res" role="status"></p><p class="cobertura" id="cob">${coberturaTexto()}</p></div></div>
     <div class="ancho cuerpo"><aside class="lateral" aria-label="Filtros">
       <div id="marcados">${marcadosHTML()}</div>
