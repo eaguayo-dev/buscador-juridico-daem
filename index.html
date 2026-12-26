@@ -675,7 +675,7 @@ function resumenHTML() {
   let cuerpo = '';
   if (x?.cargando) cuerpo = '<p role="status">Claude está resumiendo…</p>';
   else if (x?.error) cuerpo = `<p role="alert">${esc(x.error)}</p>`;
-  else if (x) cuerpo = `<div role="region" aria-label="Resumen de Claude">${fichasHTML(x.texto, lista)}${x.recortado ? '<p class="revisar">Algún dictamen era muy largo y Claude solo leyó el comienzo.</p>' : ''}
+  else if (x) cuerpo = `<div role="region" aria-label="Resumen de Claude">${fichasHTML(x.texto, lista)}${x.recortado ? '<p class="revisar">De los dictámenes largos, Claude leyó solo el comienzo y el final.</p>' : ''}
     ${Number(state.total) > lista.length ? `<p class="revisar">Resume ${lista.length} de ${num(state.total)} resultados. Los demás están más abajo.</p>` : ''}</div>`;
   const boton = x && !x.error ? '' : `<button type="button" class="btn chico" id="ri" ${lista.length ? '' : 'disabled'}>Resumir ${lista.length}</button>`;
   return `<section class="ayudante" aria-labelledby="ayt"><h3 id="ayt">Resumen con Claude</h3>

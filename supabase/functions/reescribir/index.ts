@@ -37,7 +37,9 @@ const FORMATO_RESUMEN = {
     } },
   },
 };
-const LARGO_MAXIMO = 30_000; // caracteres por dictamen
+// Para gastar poco, de un dictamen largo se envía el comienzo (la consulta) y el final (la conclusión).
+const extracto = (t: string) => (t.length <= LARGO_MAXIMO ? t : `${t.slice(0, INICIO)}\n[parte omitida]\n${t.slice(-FINAL)}`);
+const INICIO = 2_500, FINAL = 4_500, LARGO_MAXIMO = INICIO + FINAL; // caracteres por dictamen
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -65,7 +67,7 @@ Deno.serve(async (req) => {
     docs.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
     recortado = docs.some((d) => (d.texto?.length ?? 0) > LARGO_MAXIMO);
     instruccion = INSTRUCCION_RESUMEN;
-    entrada = `Consulta: ${texto}\n\n` + docs.map((d) => `<dictamen numero="${d.numero}" fecha="${d.fecha}">\n${(d.texto ?? 'Sin texto publicado.').slice(0, LARGO_MAXIMO)}\n</dictamen>`).join('\n\n');
+    entrada = `Consulta: ${texto}\n\n` + docs.map((d) => `<dictamen numero="${d.numero}" fecha="${d.fecha}">\n${extracto(d.texto ?? 'Sin texto publicado.')}\n</dictamen>`).join('\n\n');
   }
 
   const clave = Deno.env.get('ANTHROPIC_API_KEY');
@@ -86,14 +88,13 @@ Deno.serve(async (req) => {
 });
 
 // El modelo se cambia con el secreto ANTHROPIC_MODEL, sin tocar el código.
-// El resumen razona antes de responder, para comprobar que cada dictamen calce con la consulta.
 async function conClaude(apiKey: string, instruccion: string, texto: string, resumen: boolean): Promise<string> {
   const claude = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 0 });
   const r = await claude.messages.create({
     model: Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-haiku-5-5',
-    max_tokens: resumen ? 12_000 : 200,
-    thinking: { type: resumen ? 'adaptive' : 'disabled' },
-    output_config: resumen ? { effort: 'medium', format: { type: 'json_schema', schema: FORMATO_RESUMEN } } : { effort: 'low' },
+    max_tokens: resumen ? 2_500 : 200,
+    thinking: { type: 'disabled' },
+    output_config: resumen ? { effort: 'low', format: { type: 'json_schema', schema: FORMATO_RESUMEN } } : { effort: 'low' },
     system: instruccion,
     messages: [{ role: 'user', content: texto }],
   });
