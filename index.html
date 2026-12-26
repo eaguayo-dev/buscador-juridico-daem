@@ -483,7 +483,7 @@ let consulta = 0; // descarta respuestas de una búsqueda anterior
 function barra(activa) {
   const e = state.session?.user?.email || '';
   const item = (h, t, k, p) => `<a href="${h}" data-nombre="${t}" aria-label="${t}" ${activa === k ? 'aria-current="page"' : ''}>${icono(p, 22)}<span aria-hidden="true">${t}</span></a>`;
-  return `<header class="barra"><div class="ancho"><div class="marca">${logo(150)}</div>
+  return `<header class="barra"><div class="ancho"><a class="marca" href="#/buscar" aria-label="Ir al inicio">${logo(150)}</a>
     <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Mis dictámenes', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/ayuda', 'Ayuda', 'a', I.ayuda)}${state.revisor ? item('#/estado', 'Estado del sistema', 'e', I.estado) : ''}</nav>
     <div class="cuenta"><span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
 }
@@ -1156,9 +1156,9 @@ async function iniciar(session) {
   if (session) { avisoAcceso = null; state.revisor = (await sb.rpc('es_revisor')).data === true; await conCarga('Entrando', cargarMarcas()); }
   route();
 }
-// La lupa del menú vuelve al inicio limpio. "Volver a los resultados" sí conserva la búsqueda.
+// La lupa del menú y el logo vuelven al inicio limpio. "Volver a los resultados" sí conserva la búsqueda.
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.menu a[href="#/buscar"]') || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  if (!e.target.closest('.menu a[href="#/buscar"], a.marca') || e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();
   clearTimeout(relojBusqueda); cerrarSugerencias(); consulta++;
   Object.assign(state, inicial(), { scroll: 0 });
