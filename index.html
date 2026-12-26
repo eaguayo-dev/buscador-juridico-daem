@@ -621,7 +621,7 @@ function cuerpoResultados() {
 function sugerenciaHTML() {
   if (!state.q) return '';
   const x = state.sug?.q === state.q ? state.sug : null;
-  if (!x) return `<p><button type="button" class="btn chico sec" id="ia">¿No era lo que buscabas? Probar con términos legales (IA)</button> La IA recibe tu consulta. No pongas nombres ni RUT.</p>`;
+  if (!x) return `<p><button type="button" class="btn chico sec" id="ia">¿No era lo que buscabas? Probar con términos legales de Claude (IA)</button> Usa Claude, una inteligencia artificial, que recibe tu consulta. No pongas nombres ni RUT.</p>`;
   if (x.cargando) return '<p role="status">Preguntando a la IA…</p>';
   if (x.error) return `<p role="alert">${esc(x.error)} <button type="button" class="enlace" id="ia">Reintentar</button></p>`;
   return `<p role="status">Sugerencia: <b>${esc(x.consulta)}</b> <button type="button" class="btn chico" id="ia-usar">Buscar así</button></p>`;
@@ -637,23 +637,31 @@ async function sugerirTerminos() {
   refrescarResultados();
 }
 // El número de cada dictamen dentro del resumen lleva a la Contraloría.
-const conEnlaces = (texto) => state.res.slice(0, 5).reduce((t, r) => t.split(esc(r.numero)).join(`<a href="${url(r.url_original)}" target="_blank" rel="noopener">${esc(r.numero)}</a>`), esc(texto));
-// Resumen con IA de los primeros resultados. Se descarta solo si cambian los resultados o la consulta.
-const claveResumen = () => `${state.q}|${state.res.slice(0, 5).map((r) => r.id)}`;
+const conEnlaces = (texto, lista) => lista.reduce((t, r) => t.split(esc(r.numero)).join(`<a href="${url(r.url_original)}" target="_blank" rel="noopener">${esc(r.numero)}</a>`), esc(texto));
+// Resumen con IA. Quien busca elige qué niveles de coincidencia entran, hasta 10 dictámenes.
+const NIVELES = [['alta', 'Solo alta', 70], ['media', 'Alta y media', 40], ['todas', 'Todas', 0]];
+function paraResumir() {
+  const minimo = (NIVELES.find(([k]) => k === state.niveles) || NIVELES[1])[2];
+  return state.res.filter((r) => Number(r.coincidencia) >= minimo).sort((a, b) => b.coincidencia - a.coincidencia).slice(0, 10);
+}
+const claveResumen = () => `${state.q}|${paraResumir().map((r) => r.id)}`;
 function resumenHTML() {
   if (!state.q) return '';
-  const x = state.resumen?.clave === claveResumen() ? state.resumen : null;
-  if (!x) return `<p><button type="button" class="btn chico sec" id="ri">Resumir ${state.orden === 'fecha' ? 'los ' + Math.min(5, state.res.length) + ' más recientes' : 'los ' + Math.min(5, state.res.length) + ' más relevantes'} con IA</button> La IA recibe tu consulta. No pongas nombres ni RUT.</p>`;
-  if (x.cargando) return '<div class="nota" role="status">Resumiendo…</div>';
-  if (x.error) return `<div class="nota" role="alert">${esc(x.error)} <button type="button" class="enlace" id="ri">Reintentar</button></div>`;
-  return `<div class="resumen-ia" role="region" aria-label="Resumen de la IA"><p><b>Recuerda: esto es una IA y puede cometer errores.</b> Confirma cada dictamen en la Contraloría.</p>
-    <p style="white-space:pre-line">${conEnlaces(x.texto)}</p>${x.recortado ? '<p>Algún dictamen era muy largo y la IA solo leyó el comienzo.</p>' : ''}
-    ${Number(state.total) > 5 ? `<p><b>Esto cubre solo 5 de ${num(state.total)} resultados.</b> Revisa los demás más abajo antes de decidir.</p>` : ''}</div>`;
+  const lista = paraResumir(), x = state.resumen?.clave === claveResumen() ? state.resumen : null;
+  const elegir = `<div class="cantidad"><span id="cn">Coincidencia a resumir</span><div class="segmento" role="group" aria-labelledby="cn">${NIVELES.map(([k, t]) => `<button type="button" data-niveles="${k}" aria-pressed="${(state.niveles || 'media') === k}">${t}</button>`).join('')}</div></div>`;
+  let cuerpo;
+  if (!x) cuerpo = `<p><button type="button" class="btn chico sec" id="ri" ${lista.length ? '' : 'disabled'}>Resumir ${lista.length} con Claude (IA)</button> Claude, una inteligencia artificial, recibe tu consulta. No pongas nombres ni RUT.</p>`;
+  else if (x.cargando) cuerpo = '<p role="status">Claude está resumiendo…</p>';
+  else if (x.error) cuerpo = `<p role="alert">${esc(x.error)} <button type="button" class="enlace" id="ri">Reintentar</button></p>`;
+  else cuerpo = `<div class="resumen-ia" role="region" aria-label="Resumen de Claude"><p><b>Resumen hecho por Claude, una inteligencia artificial. Puede cometer errores.</b> Confirma cada dictamen en la Contraloría.</p>
+    <p style="white-space:pre-line">${conEnlaces(x.texto, lista)}</p>${x.recortado ? '<p>Algún dictamen era muy largo y Claude solo leyó el comienzo.</p>' : ''}
+    ${Number(state.total) > lista.length ? `<p><b>Esto cubre solo ${lista.length} de ${num(state.total)} resultados.</b> Revisa los demás más abajo antes de decidir.</p>` : ''}</div>`;
+  return elegir + cuerpo;
 }
 async function resumir() {
-  const clave = claveResumen();
+  const clave = claveResumen(), ids = paraResumir().map((r) => r.id);
   state.resumen = { clave, cargando: true }; refrescarResultados();
-  const { data, error } = await sb.functions.invoke('reescribir', { body: { relato: state.q, resumir: state.res.slice(0, 5).map((r) => r.id) } });
+  const { data, error } = await sb.functions.invoke('reescribir', { body: { relato: state.q, resumir: ids } });
   const detalle = error ? await error.context?.json?.().catch(() => null) : null;
   if (state.resumen?.clave !== clave) return;
   state.resumen = data?.resumen ? { clave, texto: data.resumen, recortado: data.recortado } : { clave, error: detalle?.error || 'La IA no está disponible.' };
@@ -870,6 +878,7 @@ function refrescarMarcas() {
 function enlazarLista() {
   const l = $('#lst'); if (!l) return;
   const ri = $('#ri', l); if (ri) ri.onclick = resumir;
+  $$('[data-niveles]', l).forEach((b) => (b.onclick = () => { state.niveles = b.dataset.niveles; refrescarResultados(); }));
   const ia = $('#ia', l); if (ia) ia.onclick = sugerirTerminos;
   const usar = $('#ia-usar', l); if (usar) usar.onclick = () => { $('#q').value = state.sug.consulta; lanzar(state.sug.consulta); };
   $$('[data-fuera]', l).forEach((b) => (b.onclick = () => {
