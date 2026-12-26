@@ -613,7 +613,28 @@ function cuerpoResultados() {
   if (!state.buscado) return `${recientesHTML()}<div class="vacio"><h3>Escribe el problema como lo contarías</h3><p>La búsqueda recorre el texto completo de cada dictamen. Puedes partir por una de estas consultas:</p><div class="ejemplos">${EJEMPLOS.map((e) => `<button type="button" data-ejemplo="${esc(e)}">${icono(I.lupa, 16)}${esc(e)}</button>`).join('')}</div></div>`;
   if (!state.res.length) return `<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${cuantos() ? ' o quita algún filtro' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p><p>${coberturaTexto()}</p></div>`;
   const paginas = paginasHTML();
-  return `${paginas}<ol class="lista">${state.res.map(fila).join('')}</ol>${paginas}`;
+  return `${resumenHTML()}${paginas}<ol class="lista">${state.res.map(fila).join('')}</ol>${paginas}`;
+}
+// Resumen con IA de los primeros resultados. Se descarta solo si cambian los resultados o la consulta.
+const claveResumen = () => `${state.q}|${state.res.slice(0, 5).map((r) => r.id)}`;
+function resumenHTML() {
+  if (!state.q) return '';
+  const x = state.resumen?.clave === claveResumen() ? state.resumen : null;
+  if (!x) return `<p><button type="button" class="btn chico sec" id="ri">Resumir los primeros ${Math.min(5, state.res.length)} con IA</button> La IA recibe tu consulta. No pongas nombres ni RUT.</p>`;
+  if (x.cargando) return '<div class="nota" role="status">Resumiendo…</div>';
+  if (x.error) return `<div class="nota" role="alert">${esc(x.error)} <button type="button" class="enlace" id="ri">Reintentar</button></div>`;
+  return `<div class="nota" role="region" aria-label="Resumen de la IA"><p><b>Recuerda: esto es una IA y puede cometer errores.</b> Confirma cada dictamen en la Contraloría.</p>
+    <p style="white-space:pre-line">${esc(x.texto)}</p>${x.recortado ? '<p>Algún dictamen era muy largo y la IA solo leyó el comienzo.</p>' : ''}
+    <p>Leídos: ${state.res.slice(0, 5).map((r) => `<a href="${url(r.url_original)}" target="_blank" rel="noopener">${esc(r.numero)}</a>`).join(', ')}</p></div>`;
+}
+async function resumir() {
+  const clave = claveResumen();
+  state.resumen = { clave, cargando: true }; refrescarResultados();
+  const { data, error } = await sb.functions.invoke('reescribir', { body: { relato: state.q, resumir: state.res.slice(0, 5).map((r) => r.id) } });
+  const detalle = error ? await error.context?.json?.().catch(() => null) : null;
+  if (state.resumen?.clave !== clave) return;
+  state.resumen = data?.resumen ? { clave, texto: data.resumen, recortado: data.recortado } : { clave, error: detalle?.error || 'La IA no está disponible.' };
+  refrescarResultados();
 }
 // Flechas para recorrer todos los resultados de a una página.
 function paginasHTML() {
@@ -839,6 +860,7 @@ function refrescarMarcas() {
 }
 function enlazarLista() {
   const l = $('#lst'); if (!l) return;
+  const ri = $('#ri', l); if (ri) ri.onclick = resumir;
   $$('[data-fuera]', l).forEach((b) => (b.onclick = () => {
     const f = state.sel, c = b.dataset.fuera;
     if (c === 'frase' || c === 'sin') f[c] = '';
