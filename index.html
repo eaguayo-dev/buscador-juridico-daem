@@ -48,12 +48,10 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .resumen-ia p{margin:10px 0}
 .resumen-ia section{border-top:1px solid var(--linea)}
 .resumen-ia mark{color:var(--negro);border-radius:3px;padding:1px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.resumen-ia mark.coincide{background:var(--ambar)}
-.resumen-ia mark.difiere{background:#F9DAD5}
+.resumen-ia mark.difiere{background:var(--ambar)}
 .sirve{display:inline-block;margin-left:8px;padding:0 8px;border-radius:4px;font-size:12px;font-weight:600}
 .sirve.si{background:var(--verde)}
-.sirve.parcial{background:var(--ambar)}
-.sirve.no{background:#F9DAD5}
+.sirve.parcial,.sirve.no{background:var(--ambar)}
 .nota.bien{background:var(--verde);border-left-color:var(--petroleo)}
 
 /* Barra superior */
@@ -649,7 +647,7 @@ const conEnlaces = (texto, lista) => lista.reduce((t, r) => t.split(esc(r.numero
 const SIRVE = { si: 'Sirve', parcial: 'Sirve en parte', no: 'No sirve' };
 function fichasHTML(x, lista) {
   return (x.dictamenes || []).map((d) => `<section><p><b>Dictamen ${conEnlaces(d.numero, lista)}</b> <span class="sirve ${d.sirve in SIRVE ? d.sirve : 'parcial'}">${SIRVE[d.sirve] || 'Revisar'}</span></p>
-    <p>${conEnlaces(d.indica, lista)}</p>${d.coincide ? `<p><mark class="coincide"><b>Por qué puede servir:</b> ${conEnlaces(d.coincide, lista)}</mark></p>` : ''}${d.difiere ? `<p><mark class="difiere"><b>Ojo, no coincide:</b> ${conEnlaces(d.difiere, lista)}</mark></p>` : ''}</section>`).join('') + `<p><b>En resumen:</b> ${conEnlaces(x.conclusion, lista)}</p>`;
+    <p>${conEnlaces(d.indica, lista)}</p>${d.coincide ? `<p><b>Por qué puede servir:</b> ${conEnlaces(d.coincide, lista)}</p>` : ''}${d.difiere ? `<p><mark class="difiere"><b>Ojo, no coincide:</b> ${conEnlaces(d.difiere, lista)}</mark></p>` : ''}</section>`).join('') + `<p><b>En resumen:</b> ${conEnlaces(x.conclusion, lista)}</p>`;
 }
 // Resumen con IA. Quien busca elige qué niveles de coincidencia entran, hasta 10 dictámenes.
 const NIVELES = [['alta', 'Solo alta', 70], ['media', 'Alta y media', 40], ['todas', 'Todas', 0]];
