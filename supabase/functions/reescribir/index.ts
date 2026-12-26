@@ -43,6 +43,8 @@ const INICIO = 2_500, FINAL = 4_500, LARGO_MAXIMO = INICIO + FINAL; // caractere
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  // Apagada por decisión del DAEM: sin el secreto IA_ACTIVA=si nadie la usa ni genera gasto.
+  if (Deno.env.get('IA_ACTIVA') !== 'si') return new Response(JSON.stringify({ error: 'La ayuda con IA está desactivada.' }), { status: 503, headers: { ...CORS, 'content-type': 'application/json' } });
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { authorization: req.headers.get('authorization') ?? '' } },
     auth: { persistSession: false },

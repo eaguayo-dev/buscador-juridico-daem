@@ -629,9 +629,11 @@ function cuerpoResultados() {
   const paginas = paginasHTML();
   return `${resumenHTML()}${sugerenciaHTML()}${paginas}<ol class="lista">${state.res.map(fila).join('')}</ol>${paginas}`;
 }
+// La ayuda con IA está apagada. Para volver: IA = true aquí y el secreto IA_ACTIVA=si en Supabase.
+const IA = false;
 // Ayuda para reescribir la consulta: aparece recién después de buscar.
 function sugerenciaHTML() {
-  if (!state.q) return '';
+  if (!IA || !state.q) return '';
   const x = state.sug?.q === state.q ? state.sug : null;
   if (!x) return `<p class="otras">¿No encuentras lo que buscas? <button type="button" class="enlace" id="ia">Pedir a Claude otras palabras</button></p>`;
   if (x.cargando) return '<p role="status">Preguntando a la IA…</p>';
@@ -669,7 +671,7 @@ function paraResumir() {
 }
 const claveResumen = () => `${state.q}|${paraResumir().map((r) => r.id)}`;
 function resumenHTML() {
-  if (!state.q) return '';
+  if (!IA || !state.q) return '';
   const lista = paraResumir(), x = state.resumen?.clave === claveResumen() ? state.resumen : null;
   const elegir = `<div class="segmento" role="group" aria-label="Coincidencia a resumir">${NIVELES.map(([k, t]) => `<button type="button" data-niveles="${k}" aria-pressed="${(state.niveles || 'media') === k}">${t}</button>`).join('')}</div>`;
   let cuerpo = '';
