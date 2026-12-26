@@ -8,7 +8,7 @@ const BASE_DETALLE = 'https://www.contraloria.cl/LegisJuri/DictamenesGeneralesMu
 const UA = 'Mozilla/5.0 (DAEM Galvarino, uso interno, descarga moderada)';
 const PAUSA_MS = 250;
 const ESPERA_FUENTE_MS = 20_000; // tope de cada llamada a la Contraloría
-const PRESUPUESTO_MS = 110_000; // se cierra antes de que la plataforma corte la función
+const PRESUPUESTO_MS = 90_000; // deja margen para un último texto lento antes del corte de la plataforma
 
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
