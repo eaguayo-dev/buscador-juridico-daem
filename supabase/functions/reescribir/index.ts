@@ -97,6 +97,8 @@ async function conClaude(apiKey: string, instruccion: string, texto: string, res
     system: instruccion,
     messages: [{ role: 'user', content: texto }],
   });
+  // Queda en los registros de la función: cuánto costó cada consulta.
+  console.log('claude tokens', resumen ? 'resumen' : 'términos', `entrada=${r.usage.input_tokens}`, `salida=${r.usage.output_tokens}`);
   if (r.stop_reason !== 'end_turn') throw new Error(`stop_reason ${r.stop_reason}`);
   return r.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
 }
