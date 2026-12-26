@@ -58,6 +58,8 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .sirve{padding:0 8px;border-radius:4px;border:1px solid var(--linea);font-size:12px}
 .sirve.si{background:var(--verde);border-color:var(--verde)}
 .otras{font-size:14px;margin:0 0 20px}
+.segmento.fuentes{margin-bottom:12px}
+.dt{margin-bottom:20px}
 .nota.bien{background:var(--verde);border-left-color:var(--petroleo)}
 
 /* Barra superior */
@@ -620,7 +622,49 @@ function activosHTML() {
   return lista.length ? `<div class="activos" aria-label="Filtros activos">${lista.join('')}</div>` : '';
 }
 const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde 2015${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.`;
-function resultadosHTML() { return activosHTML() + cuerpoResultados(); }
+// Dirección del Trabajo vive en Cloudflare. Sin dirección configurada, no aparece.
+const DT_URL = '';
+const FUENTES_BUSQUEDA = [['todas', 'Todas'], ['cgr', 'Contraloría'], ['dt', 'Dirección del Trabajo']];
+async function buscarDT() {
+  const q = state.q;
+  if (!DT_URL || !q) { state.dt = null; return; }
+  if (state.dt?.q === q && !state.dt.error) return;
+  state.dt = { q, cargando: true };
+  let x;
+  try {
+    const { data } = await sb.auth.getSession();
+    const r = await fetch(DT_URL, { method: 'POST', headers: { authorization: `Bearer ${data.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ q }) });
+    x = r.ok ? await r.json() : { error: true };
+  } catch { x = { error: true }; }
+  if (state.q !== q) return;
+  state.dt = { q, ...x };
+  refrescarResultados();
+}
+function filaDT(r) {
+  const [a, m, d] = (r.fecha || '').split('-');
+  return `<li><div class="fecha">${r.fecha ? `<b>${Number(d)} ${MESES[m - 1].slice(0, 3)}</b><span>${a}</span>` : '<span>Sin fecha</span>'}</div>
+    <article><div class="fila"><h3>${esc(r.numero)}</h3><span class="insignia fuente">Dirección del Trabajo</span></div>
+    <p class="extracto">${esc(r.resumen)}</p><p class="materias">${esc(r.materia)}</p>
+    <div class="pie"><a class="btn chico sec" href="${url(r.url)}" target="_blank" rel="noopener">Abrir en la Dirección del Trabajo<span class="oculto">, ${esc(r.numero)}</span></a>${r.pdf ? `<a class="btn chico sec" href="${url(r.pdf)}" target="_blank" rel="noopener">PDF<span class="oculto"> de ${esc(r.numero)}</span></a>` : ''}</div></article></li>`;
+}
+function selectorFuenteHTML() {
+  if (!DT_URL || !state.q) return '';
+  return `<div class="segmento fuentes" role="group" aria-label="Fuente">${FUENTES_BUSQUEDA.map(([k, t]) => `<button type="button" data-fuente="${k}" aria-pressed="${(state.fuente || 'todas') === k}">${t}</button>`).join('')}</div>`;
+}
+// En "Todas" se muestran los 3 mejores de la Dirección del Trabajo, sin mezclar puntajes entre bases.
+function dtHTML() {
+  const x = state.dt, sola = state.fuente === 'dt';
+  if (!DT_URL || !state.q || state.fuente === 'cgr' || (!sola && state.desplaz)) return '';
+  if (!x || x.cargando) return '<p class="pequeno" role="status">Buscando en la Dirección del Trabajo…</p>';
+  if (x.error) return '<p class="pequeno" role="alert">No se pudo buscar en la Dirección del Trabajo. Contraloría sí está disponible.</p>';
+  if (!x.total) return sola ? '<div class="vacio"><h3>Sin resultados en la Dirección del Trabajo</h3><p>Por ahora incluye solo el año 2025.</p></div>' : '';
+  const lista = sola ? x.resultados : x.resultados.slice(0, 3);
+  return `<section class="dt" aria-label="Dirección del Trabajo"><p class="pequeno">Dirección del Trabajo, año 2025: ${num(x.total)} resultado${x.total === 1 ? '' : 's'}. Los filtros de la izquierda solo aplican a Contraloría.</p>
+    <ol class="lista">${lista.map(filaDT).join('')}</ol>${x.total > lista.length && !sola ? `<p><button type="button" class="enlace" data-fuente="dt">Ver más de la Dirección del Trabajo</button></p>` : ''}</section>`;
+}
+function resultadosHTML() {
+  return activosHTML() + selectorFuenteHTML() + dtHTML() + (DT_URL && state.fuente === 'dt' ? '' : cuerpoResultados());
+}
 function cuerpoResultados() {
   if (state.cargando && !state.res.length) return `<div class="vacio cargando" aria-label="Buscando">${'<span style="width:30%"></span><span></span><span style="width:80%;margin-bottom:28px"></span>'.repeat(3)}</div>`;
   if (state.error && !state.res.length) return `<div class="nota" role="alert">No se pudo buscar. Vuelve a intentarlo. Detalle: ${esc(state.error)}</div>`;
@@ -904,6 +948,7 @@ function refrescarMarcas() {
 function enlazarLista() {
   const l = $('#lst'); if (!l) return;
   const ri = $('#ri', l); if (ri) ri.onclick = resumir;
+  $$('[data-fuente]', l).forEach((b) => (b.onclick = () => { state.fuente = b.dataset.fuente; refrescarResultados(); }));
   $$('[data-niveles]', l).forEach((b) => (b.onclick = () => { state.niveles = b.dataset.niveles; refrescarResultados(); }));
   const ia = $('#ia', l); if (ia) ia.onclick = sugerirTerminos;
   const usar = $('#ia-usar', l); if (usar) usar.onclick = () => { $('#q').value = state.sug.consulta; lanzar(state.sug.consulta); };
@@ -953,7 +998,7 @@ async function idsMios() {
 async function buscar(desplaz = 0) {
   const mia = ++consulta;
   Object.assign(state, { cargando: true, buscado: true, error: '' });
-  if (!desplaz) { state.res = []; state.total = 0; state.desplaz = 0; }
+  if (!desplaz) { state.res = []; state.total = 0; state.desplaz = 0; buscarDT(); }
   refrescarResultados();
   const f = state.sel, o = (l) => (l.length ? l : null);
   let data, error;
