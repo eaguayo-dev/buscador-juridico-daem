@@ -428,6 +428,23 @@ dialog::backdrop{background:rgba(6,40,47,.6)}
 .aviso-datos{position:fixed;left:16px;right:16px;bottom:16px;z-index:35;max-width:640px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;background:var(--blanco);border:1px solid var(--linea);border-radius:8px;box-shadow:0 8px 24px rgba(7,47,55,.18);font-size:14px}
 .aviso-datos p{flex:1;min-width:220px;margin:0}
 @media(max-width:920px){.menu a span{font-size:12px}.menu a{min-height:44px}}
+/* Más aire y letra algo más grande donde se busca y se filtra. */
+.consulta .ancho{padding-top:48px;padding-bottom:40px}
+.consulta h1{margin-bottom:22px}
+.buscador{padding:10px}
+.buscador input{min-height:54px;font-size:19px;padding:0 10px}
+.buscador .btn{min-height:54px}
+.consulta .ayuda{font-size:15.5px;margin-top:18px;line-height:1.6}
+.cobertura{font-size:15px;margin-top:8px}
+.ejemplos{gap:6px}
+.ejemplos button{padding:12px 14px}
+.materias-lista button{padding:10px;font-size:15px}
+.opcion{min-height:38px;padding:0 10px}
+.pista{font-size:14px;margin-top:10px}
+.lateral{gap:32px}
+.lateral h2{margin-bottom:12px}
+/* Un solo indicador de carga: mientras está la caja del centro, las barras grises quedan ocultas. */
+body:has(.trabajando:not([hidden])) .cargando{visibility:hidden}
 </style>
 </head>
 <body>
@@ -514,8 +531,11 @@ async function copiar(texto, listo) {
 const hoyChile = (f = new Date()) => f.toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
 const claveDias = () => `dias:${state.session?.user?.id}`;
 const misDias = () => { try { return JSON.parse(localStorage.getItem(claveDias())) || {}; } catch (_) { return {}; } };
-function anotarDia() {
-  const d = misDias(), hoy = hoyChile();
+const misTipos = () => { try { return JSON.parse(localStorage.getItem(`tipos:${state.session?.user?.id}`)) || {}; } catch (_) { return {}; } };
+function anotarDia(tipo) {
+  const d = misDias(), t = misTipos(), hoy = hoyChile();
+  t[tipo] = (t[tipo] || 0) + 1;
+  try { localStorage.setItem(`tipos:${state.session?.user?.id}`, JSON.stringify(t)); } catch (_) {}
   d[hoy] = (d[hoy] || 0) + 1;
   try { localStorage.setItem(claveDias(), JSON.stringify(d)); } catch (_) {}
 }
@@ -531,11 +551,11 @@ function calendarioHTML(dias) {
     const nivel = !n ? 0 : n < 3 ? 1 : n < 8 ? 2 : n < 20 ? 3 : 4;
     celdas.push(`<li class="n${nivel}" title="${fcorta(dia)}: ${n} ${n === 1 ? 'acción' : 'acciones'}"></li>`);
   }
-  return `<p><b>${usados}</b> ${usados === 1 ? 'día' : 'días'} con uso y <b>${num(total)}</b> ${total === 1 ? 'acción' : 'acciones'} en los últimos 6 meses.${mejor ? ` El día más usado fue el ${fcorta(mejor[0])}, con ${mejor[1]}.` : ''}</p>
+  return `<p><b>${usados}</b> ${usados === 1 ? 'día' : 'días'} con uso y <b>${num(total)}</b> ${total === 1 ? 'acción' : 'acciones'} ${Object.keys(dias).some((d) => d < new Date(primero).toISOString().slice(0, 10)) ? 'en los últimos 6 meses' : 'desde el inicio'}.${mejor ? ` El día más usado fue el ${fcorta(mejor[0])}, con ${mejor[1]}.` : ''}</p>
     <ul class="calendario" aria-hidden="true">${celdas.join('')}</ul>
     <p class="leyenda">Menos <i></i><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i> Más</p>`;
 }
-const registrarUso = (tipo, doc = null) => (anotarDia(), sb.rpc('registrar_uso', { p_tipo: tipo, p_doc: doc }).then(() => {}, () => {}));
+const registrarUso = (tipo, doc = null) => (anotarDia(tipo), sb.rpc('registrar_uso', { p_tipo: tipo, p_doc: doc }).then(() => {}, () => {}));
 // Una búsqueda cuenta cuando queda quieta unos segundos: así no se suma cada letra escrita.
 let relojUso, ultimaContada = '';
 function contarBusqueda() {
@@ -589,7 +609,7 @@ function barra(activa) {
   const e = state.session?.user?.email || '';
   const item = (h, t, k, p) => `<a href="${h}" data-nombre="${t}" aria-label="${t}" ${activa === k ? 'aria-current="page"' : ''}>${icono(p, 22)}<span aria-hidden="true">${t}</span></a>`;
   return `<header class="barra"><div class="ancho"><a class="marca" href="#/buscar" aria-label="Ir al inicio">${logo(150)}</a>
-    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Mis dictámenes', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/ayuda', 'Ayuda', 'a', I.ayuda)}${state.revisor ? item('#/estado', 'Estado del sistema', 'e', I.estado) : ''}</nav>
+    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Mis dictámenes', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/ayuda', 'Ayuda', 'a', I.ayuda)}${item('#/estado', state.revisor ? 'Estado del sistema' : 'Mi uso', 'e', I.estado)}</nav>
     <div class="cuenta"><span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
 }
 // El alto de la barra cambia en tablet: se mide para ubicar lo que queda debajo.
@@ -738,7 +758,11 @@ function activosHTML() {
   return lista.length ? `<div class="activos" aria-label="Filtros activos">${lista.join('')}</div>` : '';
 }
 const desdeAnio = () => state.resumen?.mas_antiguo?.slice(0, 4) || '2015';
-const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde ${desdeAnio()}${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.`;
+// Cantidades que informa la Contraloría para los años antiguos: si faltan, se avisa.
+const INFORMADOS = { 2012: 6062, 2013: 6717, 2014: 7194 };
+const incompletos = () => (state.resumen?.por_anio || []).filter((x) => INFORMADOS[x.anio] && x.n < INFORMADOS[x.anio] * 0.99);
+const avisoIncompleto = () => incompletos().map((x) => `${x.anio} está incompleto: hay ${num(x.n)} de ${num(INFORMADOS[x.anio])} dictámenes.`).join(' ');
+const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde ${desdeAnio()}${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.${incompletos().length ? ` Ojo: ${avisoIncompleto()}` : ''}`;
 // Dirección del Trabajo vive en Cloudflare. Sin dirección configurada, no aparece.
 const DT_URL = 'https://buscador-dt.daem-galvarino.workers.dev';
 const FUENTES_BUSQUEDA = [['todas', 'Todas'], ['cgr', 'Contraloría'], ['dt', 'Dirección del Trabajo'], ...(LEY_CHILE ? [['bcn', 'Ley Chile']] : [])];
@@ -1116,6 +1140,7 @@ async function cargarResumen() {
   await Promise.all(pedir);
   const caja = $('#anios'); if (caja) caja.innerHTML = selectorAnios();
   const ml = $('#ml'); if (ml) ml.innerHTML = materiasHTML();
+  const edu = $('#edu'); if (edu) edu.innerHTML = educacionHTML();
   const cob = $('#cob'); if (cob) cob.textContent = coberturaTexto();
 }
 function refrescarResultados() {
@@ -1326,15 +1351,36 @@ async function relacionados(id, descriptores, mio) {
 }
 
 /* ---------- Estado del sistema ---------- */
+function miActividadHTML() {
+  const t = misTipos(), primero = Object.keys(misDias()).sort()[0];
+  const cifra = (n, texto) => `<div><b>${num(n || 0)}</b><span>${texto}</span></div>`;
+  return `<section class="panel"><h2>Mi uso${primero ? ` desde el ${fcorta(primero)}` : ''}</h2>
+    <div class="hay" style="margin:0 0 16px">${cifra(t.busqueda, 'búsquedas')}${cifra(t.abrir, 'dictámenes abiertos')}</div>
+    ${calendarioHTML(misDias())}<p class="pequeno">Se cuenta en este computador y solo tú lo ves.</p></section>`;
+}
+const incompletoHTML = () => (incompletos().length ? `<div class="nota falta" role="status" style="margin-top:24px">${avisoIncompleto()}</div>` : '');
+// Lo que ve quien no administra: cuánto hay guardado y su propio uso.
+async function viewMiUso() {
+  const mio = turno;
+  document.title = 'Mi uso, Buscador jurídico DAEM Galvarino';
+  const cabeza = '<h1>Mi uso</h1><p>Cuántos dictámenes hay guardados y cuánto has usado el buscador.</p>';
+  pintar('e', `<div class="ancho estado">${cabeza}<div class="panel cargando" style="margin-top:24px" aria-label="Cargando"><span></span><span style="width:60%"></span></div></div>`);
+  const { data: r } = await conCarga('Leyendo tu uso', sb.rpc('resumen_estado'));
+  if (mio !== turno) return;
+  if (r) state.resumen = r;
+  pintar('e', `<div class="ancho estado">${cabeza}
+    ${r ? `<div class="cifras oscuro"><div><b>${num(r.total)}</b><span>dictámenes guardados</span></div><div><b>${esc(fcorta(r.mas_antiguo))}</b><span>el más antiguo</span></div><div><b>${esc(fcorta(r.mas_reciente))}</b><span>el más reciente</span></div></div>` : ''}
+    ${incompletoHTML()}${miActividadHTML()}</div>`);
+}
 function usoHTML(u) {
-  if (!u) return '<section class="panel"><h2>Uso en los últimos 30 días</h2><p>No se pudo leer el registro de uso.</p></section>';
+  if (!u) return '<section class="panel"><h2>Uso de todos desde el inicio</h2><p>No se pudo leer el registro de uso.</p></section>';
   const t = u.totales || {};
   const cifra = (n, texto) => `<div><b>${num(n)}</b><span>${texto}</span></div>`;
   // 500 MB es el tope del plan gratuito de Supabase: al pasarlo la base queda de solo lectura.
   const mb = Math.round((u.base_bytes || 0) / 1048576), libre = Math.max(0, 500 - mb);
   return `<section class="panel"><h2>Espacio en la base</h2><p>Usado: ${num(mb)} MB de 500. Quedan ${num(libre)} MB.</p>
     <meter min="0" max="500" high="420" value="${mb}" style="width:100%;height:18px" aria-label="Espacio usado">${num(mb)} de 500 MB</meter></section>
-    <section class="panel"><h2>Uso en los últimos 30 días</h2>
+    <section class="panel"><h2>Uso de todos desde el inicio</h2>
     <div class="hay" style="margin:0 0 16px">${cifra(u.dias_con_uso, 'días con uso')}${cifra(t.busqueda, 'búsquedas')}${cifra(t.abrir, 'dictámenes abiertos')}${cifra(t.sugerencia, 'sugerencias usadas')}${cifra(t.sirve, 'veces que sirvió')}${cifra(t.no_sirve, 'veces que no sirvió')}</div>
     ${u.dictamenes?.length ? `<div class="tabla" tabindex="0" role="region" aria-label="Dictámenes más abiertos"><table><thead><tr><th>Dictamen</th><th>Materias</th><th class="num">Abierto</th><th class="num">Sirvió</th><th class="num">No sirvió</th></tr></thead><tbody>${u.dictamenes.map((d) => `<tr><td><a href="#/doc/${esc(d.id)}">${esc(d.numero)}</a></td><td>${esc(entidades(d.descriptores || '').slice(0, 90))}</td><td class="num">${num(d.abiertos)}</td><td class="num">${num(d.sirve)}</td><td class="num">${num(d.no_sirve)}</td></tr>`).join('')}</tbody></table></div>` : '<p>Todavía no hay dictámenes abiertos en este período.</p>'}</section>`;
 }
@@ -1347,13 +1393,15 @@ async function viewEstado() {
   if (mio !== turno) return;
   if (error || !r) return pintar('e', `<div class="ancho estado">${cabeza}<div class="nota" role="alert" style="margin-top:24px">No se pudo leer el estado. Detalle: ${esc(error?.message || 'sin datos')}</div></div>`);
   state.resumen = r;
-  const uso = await conCarga('Leyendo el uso', sb.rpc('resumen_uso', { p_dias: 30 }));
+  const uso = await conCarga('Leyendo el uso', sb.rpc('resumen_uso', { p_dias: 3650 }));
   if (mio !== turno) return;
   const verDescargas = Number(localStorage.getItem('descargas')) || 10;
   const porAnio = r.por_anio || [], max = Math.max(...porAnio.map((x) => x.n), 1);
   const est = { al_dia: ['Al día', 'bien'], revisar: ['Revisar', 'aviso'], fallo: ['Falló', 'aviso'], en_curso: ['En curso', ''] };
   pintar('e', `<div class="ancho estado">${cabeza}
     <div class="cifras oscuro"><div><b>${num(r.total)}</b><span>dictámenes guardados</span></div><div><b>${esc(fcorta(r.mas_antiguo))}</b><span>el más antiguo</span></div><div><b>${esc(fcorta(r.mas_reciente))}</b><span>el más reciente</span></div><div><b>${num(r.por_revisar)}</b><span>descargas por revisar en los últimos 7 días</span></div></div>
+    ${incompletoHTML()}
+    ${miActividadHTML()}
     ${usoHTML(uso.data)}
     ${uso.data?.por_dia ? `<section class="panel"><h2>Días de uso del equipo</h2>${calendarioHTML(uso.data.por_dia)}</section>` : ''}
     <section class="panel"><h2>Dictámenes por año</h2><ul class="grafico">${porAnio.map((x) => `<li><b>${num(x.n)}</b><i style="height:${(x.n / max) * 78}%"></i><span>${esc(x.anio)}</span></li>`).join('')}</ul></section>
@@ -1422,7 +1470,7 @@ async function viewMios(filtro = 'todos') {
   pintar('m', `<div class="ancho estado pagina">${cabeza}
     <div class="opciones" role="group" aria-label="Qué mostrar">${Object.entries(grupos).map(([k, [t, c]]) => `<button type="button" class="opcion" data-ver="${k}" aria-pressed="${k === filtro}">${t} (${c.size})</button>`).join('')}</div>
     ${docs.length ? `<ol class="lista">${docs.map((d) => tarjeta(d, etiquetas(d))).join('')}</ol>` : '<div class="vacio"><h3>Todavía no hay nada aquí</h3><p>Abre un dictamen y escribe una nota o presiona Seguir. También puedes marcarlo desde los resultados.</p></div>'}
-    <section class="panel" style="margin-top:24px"><h2>Mi actividad</h2>${calendarioHTML(misDias())}<p class="pequeno">Cuenta tus búsquedas y dictámenes abiertos en este equipo. Solo tú lo ves.</p></section></div>`);
+    </div>`);
   $$('[data-ver]').forEach((b) => (b.onclick = () => { turno++; viewMios(b.dataset.ver); }));
 }
 
@@ -1431,7 +1479,7 @@ function queHay() {
   if (!r?.por_anio?.length) return '';
   const actual = r.por_anio.filter((x) => x.anio != null).at(-1);
   return `<div class="hay"><div><b>${num(actual.n)}</b><span>dictámenes de ${actual.anio}</span></div><div><b>${esc(fcorta(r.mas_reciente))}</b><span>fecha del más reciente</span></div><div><b>${esc(fcorta(r.ultima_descarga))}</b><span>última actualización</span></div></div>
-    <div class="nota falta"><b>Lo que todavía no está:</b> dictámenes anteriores a ${desdeAnio()}, y ${LEY_CHILE ? 'la fuente Poder Judicial' : 'las fuentes Poder Judicial y Ley Chile de la BCN'}. Si no encuentras algo de esos, búscalo en su sitio oficial.</div>`;
+    <div class="nota falta"><b>Lo que todavía no está:</b> dictámenes anteriores a ${desdeAnio()}, y ${LEY_CHILE ? 'la fuente Poder Judicial' : 'las fuentes Poder Judicial y Ley Chile de la BCN'}. Si no encuentras algo de esos, búscalo en su sitio oficial. ${avisoIncompleto()}</div>`;
 }
 
 async function viewNovedades(materia = '') {
@@ -1466,7 +1514,7 @@ function viewAyuda() {
     <h2>Cómo buscar</h2><ul><li>Escribe el problema con tus palabras. Todas deben aparecer en el dictamen.</li><li>Usa comillas para una frase exacta, por ejemplo "feriado legal".</li><li>Pon un guion delante de una palabra para excluirla.</li><li>Combina la búsqueda con los filtros de materia y año. En "Más filtros" hay otros.</li><li>El número de cada dictamen, por ejemplo D536N26, sirve para citarlo. Los dos últimos dígitos son el año.</li></ul>
     <h2>Qué es la coincidencia</h2><p>Indica qué tanto se parece el dictamen a lo que escribiste, comparado solo por las palabras. Se compara con el mejor resultado de la misma búsqueda: alta desde 70 % de ese resultado, media desde 40 % y baja bajo eso. También se buscan palabras equivalentes, como profesor y docente. No dice si el dictamen resuelve tu caso ni si sigue vigente.</p>
     <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Seguir. Todo queda en Mis dictámenes. Todo queda en tu cuenta: lo encuentras desde cualquier computador.</p>
-    <h2>Qué contiene</h2><p>Todos los dictámenes generales y municipales de la Contraloría General de la República desde ${desdeAnio()}, de cualquier tema y no solo de educación. ${LEY_CHILE ? 'Además puedes consultar normas en Ley Chile, de la BCN: se piden en el momento y no se guardan.' : ''} Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
+    <h2>Qué contiene</h2><p>Todos los dictámenes generales y municipales de la Contraloría General de la República desde ${desdeAnio()}, de cualquier tema y no solo de educación. ${avisoIncompleto()} ${LEY_CHILE ? 'Además puedes consultar normas en Ley Chile, de la BCN: se piden en el momento y no se guardan.' : ''} Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
 }
 
 // Todo el cuadro de un dictamen abre su ficha, salvo botones, enlaces o texto seleccionado.
@@ -1485,7 +1533,7 @@ function route() {
   $$('dialog').forEach((d) => d.close());
   const h = location.hash;
   if (h.startsWith('#/doc/')) { ruta = 'doc'; window.scrollTo(0, 0); return viewDoc(decodeURIComponent(h.slice(6))); }
-  const secciones = { '#/mios': viewMios, '#/novedades': viewNovedades, '#/ayuda': viewAyuda, ...(state.revisor ? { '#/estado': viewEstado } : {}) };
+  const secciones = { '#/mios': viewMios, '#/novedades': viewNovedades, '#/ayuda': viewAyuda, '#/estado': state.revisor ? viewEstado : viewMiUso };
   if (secciones[h]) { ruta = h; window.scrollTo(0, 0); return secciones[h](); }
   ruta = 'buscar'; viewBuscar(); window.scrollTo(0, state.scroll);
 }
