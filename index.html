@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0B4A55">
+<meta name="theme-color" content="#174A75">
 <title>Buscador jurídico, DAEM Galvarino</title>
 <link rel="icon" type="image/png" sizes="128x128" href="/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,8 +12,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
 <style>
 :root{
-  --petroleo:#0B4A55; --petroleo-2:#0E5A66; --celeste:#CFE8EF; --celeste-2:#E3F1F5; --fondo:#F2F8FA;
-  --linea:#C9DEE4; --borde:#5F8C97; --negro:#000; --blanco:#fff; --ambar:#F8E9B8; --ambar-borde:#8A6A0A; --verde:#D6ECDD;
+  --petroleo:#174A75; --petroleo-2:#1F5C8E; --celeste:#D3E5F5; --celeste-2:#E7F1FB; --fondo:#F6F9FD;
+  --linea:#CBDCEC; --borde:#5A81A8; --negro:#000; --blanco:#fff; --ambar:#F8E9B8; --ambar-borde:#8A6A0A; --verde:#D6ECDD;
   --titulo:'Sora',system-ui,sans-serif; --texto:'DM Sans',system-ui,sans-serif;
 }
 *{box-sizing:border-box}
@@ -47,7 +47,7 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 .ayudante{font-size:14px;line-height:1.55;padding:18px 20px;margin:0 0 12px;border-radius:8px;background:var(--blanco);border:1px solid var(--linea)}
 .ayudante h3{font-size:16px;margin:0 0 4px}
 .ayudante p{margin:8px 0}
-.ayudante .aviso,.ayudante .revisar{color:#3F5A60;font-size:13px}
+.ayudante .aviso,.ayudante .revisar{color:#3F5266;font-size:13px}
 .ayudante .elegir{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
 .ayudante .conclusion{margin-top:16px;padding-top:14px;border-top:1px solid var(--linea);font-size:15px;font-weight:600}
 .ayudante ul{list-style:none;margin:0;padding:0}
@@ -96,13 +96,13 @@ html{scroll-padding-top:var(--alto-barra,77px)}
 
 /* Acceso */
 .acceso{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
-.portada{background:var(--petroleo);color:var(--blanco);padding:64px 64px 0;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
-.portada h1{font-size:clamp(34px,4vw,52px);line-height:1.1;max-width:13em}
+.portada{background:linear-gradient(180deg,#DCEBF9,#F1F7FD);color:var(--negro);border-right:1px solid var(--linea);padding:64px 64px 0;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
+.portada h1{color:var(--petroleo);font-size:clamp(34px,4vw,52px);line-height:1.1;max-width:13em}
 .portada p{font-size:18px;max-width:34em;margin-top:20px}
-.estante{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;height:260px;border-bottom:10px solid var(--celeste)}
-.estante span{position:relative;display:flex;justify-content:center;align-items:flex-end;padding-bottom:18px;background:var(--petroleo-2);border-radius:4px 4px 0 0;height:100%}
+.estante{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;height:260px;border-bottom:10px solid var(--petroleo)}
+.estante span{position:relative;display:flex;justify-content:center;align-items:flex-end;padding-bottom:18px;background:var(--petroleo);color:var(--blanco);border-radius:4px 4px 0 0;height:100%}
 .estante span::before{content:'';position:absolute;top:18px;left:50%;width:min(62%,30px);height:52px;transform:translateX(-50%);background:var(--fondo);border-radius:3px}
-.estante span:nth-child(3n+2){height:91%;background:var(--celeste);color:var(--petroleo)}
+.estante span:nth-child(3n+2){height:91%;background:#ABCBE8;color:var(--petroleo)}
 .estante span:nth-child(4n+3){height:95%}
 .estante b{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--titulo);font-weight:600;font-size:15px}
 .entrada{display:flex;align-items:center;justify-content:center;padding:48px 24px;background:var(--blanco)}
@@ -291,8 +291,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .trabajando{box-shadow:0 0 0 100vmax rgba(246,250,252,.78),0 14px 34px rgba(7,47,55,.28)}
 .trabajando b{font-variant-numeric:tabular-nums;color:var(--petroleo);min-width:2.5em}
 .calendario{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);grid-auto-columns:12px;gap:3px;list-style:none;padding:2px 0 4px;margin:0;overflow-x:auto}
-.calendario li,.leyenda i{width:12px;height:12px;border-radius:2px;background:#E4EDF1}
-.calendario .n1,.leyenda .n1{background:#B5DCEB}.calendario .n2,.leyenda .n2{background:#6FB6CF}.calendario .n3,.leyenda .n3{background:#2C8199}.calendario .n4,.leyenda .n4{background:var(--petroleo)}
+.calendario li,.leyenda i{width:12px;height:12px;border-radius:2px;background:#E5ECF4}
+.calendario .n1,.leyenda .n1{background:#BBD8F1}.calendario .n2,.leyenda .n2{background:#76ABD9}.calendario .n3,.leyenda .n3{background:#2F77B2}.calendario .n4,.leyenda .n4{background:var(--petroleo)}
 .calendario .antes{visibility:hidden}
 .leyenda{display:flex;align-items:center;gap:4px;font-size:13px;margin:8px 0 0}
 .trabajando i{flex:none;width:22px;height:22px;border:3px solid var(--celeste);border-top-color:var(--petroleo);border-radius:50%;animation:girar .8s linear infinite}
@@ -394,12 +394,12 @@ dialog::backdrop{background:rgba(6,40,47,.6)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}.trabajando i{animation:girar 2.4s linear infinite!important}}
 
 /* Aspecto claro y celeste: fondos suaves, bordes finos y poco redondeados. */
-:root{--linea:#D3E6EE;--fondo:#F6FAFC;--sombra:0 1px 2px rgba(11,74,85,.06),0 1px 3px rgba(11,74,85,.08)}
-.consulta{background:linear-gradient(180deg,#D9EFF8,#EEF8FC);color:var(--negro);border-bottom:1px solid var(--linea)}
+:root{--linea:#D7E5F2;--fondo:#F7FAFD;--sombra:0 1px 2px rgba(23,74,117,.06),0 1px 3px rgba(23,74,117,.08)}
+.consulta{background:linear-gradient(180deg,#DCEBF9,#F1F7FD);color:var(--negro);border-bottom:1px solid var(--linea)}
 .consulta.oscuro :focus-visible{outline-color:var(--petroleo-2)}
 .consulta h1{color:var(--petroleo)}
-.buscador{border:1px solid #A9D3E3;border-radius:8px;box-shadow:var(--sombra)}
-.buscador:focus-within{box-shadow:0 0 0 3px #A9D3E3}
+.buscador{border:1px solid #ABCBE8;border-radius:8px;box-shadow:var(--sombra)}
+.buscador:focus-within{box-shadow:0 0 0 3px #ABCBE8}
 .lista,.vacio,.panel,.hay,.anios,.fuentes,.materias-lista,.marcados,.ayudante{border-radius:8px}
 .lista,.vacio,.panel,.hay,.anios,.fuentes{box-shadow:var(--sombra)}
 .lista>li:first-child{border-radius:8px 8px 0 0}
@@ -450,8 +450,8 @@ body:has(.trabajando:not([hidden])) .cargando{visibility:hidden}
 .calendario li.mes{min-width:0}
 /* La vista de uso y estado ocupa todo el ancho de la ventana. */
 .ancho.estado:not(.pagina){max-width:none;padding-left:32px;padding-right:32px}
-.calendario li.mes{background:none;height:16px;font-size:11px;line-height:14px;white-space:nowrap;overflow:visible;color:#3F5A60}
-.calendario li.futuro{background:none;box-shadow:inset 0 0 0 1px #D5E3E9}
+.calendario li.mes{background:none;height:16px;font-size:11px;line-height:14px;white-space:nowrap;overflow:visible;color:#3F5266}
+.calendario li.futuro{background:none;box-shadow:inset 0 0 0 1px #D5E0EC}
 .anio{display:flex;align-items:center;justify-content:center;gap:16px;font-weight:700;font-size:15px;margin:10px 0 12px}
 .anio button{width:40px;height:36px;border:1px solid var(--linea);border-radius:6px;background:var(--blanco);color:var(--petroleo);font-size:18px;cursor:pointer}
 .anio button:disabled{opacity:.35;cursor:default}
@@ -462,13 +462,13 @@ dialog.recorrido::backdrop{background:transparent}
 .recorrido .paso{position:fixed;width:min(380px,calc(100vw - 16px));padding:20px 22px;background:var(--blanco);color:var(--negro);border-radius:8px;box-shadow:0 14px 34px rgba(7,47,55,.35)}
 .recorrido h2{font-size:19px;margin:0 0 8px}
 .recorrido p{margin:0}
-.recorrido .cuenta-paso{font-size:13px;color:#3F5A60;margin-bottom:6px}
+.recorrido .cuenta-paso{font-size:13px;color:#3F5266;margin-bottom:6px}
 .recorrido .botones{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
 .explica{margin:0 0 10px}
 .detalle-dia{font-weight:700;margin:0 0 8px;min-height:1.6em}
 .leyenda{flex-wrap:wrap;row-gap:6px}
 .leyenda i:not(:first-child){margin-left:10px}
-.leyenda i.futuro{background:none;box-shadow:inset 0 0 0 1px #D5E3E9}
+.leyenda i.futuro{background:none;box-shadow:inset 0 0 0 1px #D5E0EC}
 #ejemplo-recorrido{background:var(--blanco);border:2px dashed var(--petroleo-2);border-radius:8px;padding:18px 20px;margin-bottom:12px}
 #ejemplo-recorrido h3{margin:8px 0 4px;font-size:18px}
 #ejemplo-recorrido p{margin:0 0 8px}
@@ -547,6 +547,17 @@ body.cine .lectura-barra{position:sticky;top:0;z-index:5;background:var(--blanco
 @media(max-width:1359px){.barra .correo{display:none}}
 .recorrido .saltar{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--linea);font-size:14px}
 .barra .apariencia{gap:16px;margin-right:8px}
+.fuentes-elegir{list-style:none;margin:0;padding:4px;background:var(--blanco);border:1px solid var(--linea);border-radius:8px}
+.fuentes-elegir li{display:flex;align-items:center;gap:8px;padding:0 8px}
+.fuentes-elegir label{flex:1;display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;cursor:pointer}
+.fuentes-elegir input{flex:none;width:17px;height:17px;accent-color:var(--petroleo)}
+.fuentes-elegir li:has(input:checked){background:var(--celeste-2);border-radius:6px;font-weight:700}
+.fuentes-elegir .pronto label{cursor:default}
+.fuentes-elegir .sitio{flex:none;font-size:12px;font-weight:500;color:var(--petroleo)}
+.mover{display:block;width:100%;min-height:34px;margin:6px 0;border:1px solid var(--borde);border-radius:6px;background:var(--blanco);color:var(--petroleo);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.mover:hover:not(:disabled){background:var(--celeste-2)}
+.mover:disabled{opacity:.4;cursor:default}
+.mover[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -745,7 +756,7 @@ function barra(activa) {
   const e = state.session?.user?.email || '';
   const item = (h, t, k, p) => `<a href="${h}" data-nombre="${t}" aria-label="${t}" ${activa === k ? 'aria-current="page"' : ''}>${icono(p, 22)}<span aria-hidden="true">${t}</span></a>`;
   return `<header class="barra"><div class="ancho"><a class="marca" href="#/buscar" aria-label="Ir al inicio">${logo(150)}</a>
-    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Mis dictámenes', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/estado', state.revisor ? 'Estado del sistema' : 'Mi uso', 'e', I.estado)}</nav>
+    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Guardados', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/estado', state.revisor ? 'Estado del sistema' : 'Mi uso', 'e', I.estado)}</nav>
     <div class="cuenta">${aparienciaHTML()}<span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
 }
 // El alto de la barra cambia en tablet: se mide para ubicar lo que queda debajo.
@@ -845,7 +856,7 @@ async function actualizarEntrada() {
 function viewLogin() {
   const c = coberturaGuardada();
   document.title = 'Ingresar, Buscador jurídico DAEM Galvarino';
-  app.innerHTML = `<main class="acceso"><div class="portada oscuro">
+  app.innerHTML = `<main class="acceso"><div class="portada">
     <div><h1>Dictámenes de la Contraloría, a mano</h1><p>Busca en el texto completo, abre el original y comprueba que la copia guardada no ha cambiado. <span id="anios-texto">${textoAnios(c)}</span></p></div>
     <div class="estante" aria-hidden="true" style="grid-template-columns:repeat(${aniosDe(c).length},1fr)">${lomos(c)}</div></div>
     <div class="entrada"><div>${logo(250)}
@@ -908,21 +919,52 @@ function materiasHTML() {
 document.addEventListener('toggle', (e) => { if (e.target.matches?.('.mas-filtros')) state.masFiltros = e.target.open; }, true);
 function filtrosHTML() {
   const f = state.sel;
-  return `<div class="grupo"><h2>Mis dictámenes</h2><div class="opciones">${MIOS.map(([k, t]) => opcion('mios', k, t)).join('')}</div></div>
-    <div class="grupo"><h2>Educación</h2><ul class="materias-lista" id="edu">${educacionHTML()}</ul></div>
+  return `${fuentesHTML()}<div class="grupo"><h2>Mis guardados</h2><div class="opciones">${MIOS.map(([k, t]) => opcion('mios', k, t)).join('')}</div></div>
+    <div class="grupo"><h2>Educación</h2>${lista('edu', 'Materias de educación')}${educacionHTML()}</ul><button type="button" class="mover" data-mover="edu" data-paso="1" hidden>▼ Ver más materias</button></div>
     <div class="grupo"><h2>Años</h2><div class="anios" id="anios">${selectorAnios()}</div></div>
     <details class="mas-filtros" ${state.masFiltros ? 'open' : ''}><summary>Más filtros</summary>
-    <div class="grupo"><h2><label for="fm">Otras materias</label></h2><input class="campo" id="fm" value="${esc(state.filtroMateria)}" placeholder="Buscar materia" autocomplete="off"><ul class="materias-lista" id="ml">${materiasHTML()}</ul></div>
+    <div class="grupo"><h2><label for="fm">Otras materias</label></h2><input class="campo" id="fm" value="${esc(state.filtroMateria)}" placeholder="Buscar materia" autocomplete="off">${lista('ml', 'Otras materias')}${materiasHTML()}</ul><button type="button" class="mover" data-mover="ml" data-paso="1" hidden>▼ Ver más materias</button></div>
     <div class="grupo"><h2>Meses</h2><div class="opciones meses">${MESES.map((m, i) => opcion('meses', i + 1, m.slice(0, 3), m)).join('')}</div></div>
     <div class="grupo"><h2>Tipo de número</h2><div class="opciones">${TIPOS.map(([k, t]) => opcion('tipos', k, t)).join('')}</div></div>
     <div class="grupo palabras"><h2>Palabras</h2><label for="ff">Frase exacta</label><input class="campo" id="ff" data-palabra="frase" value="${esc(f.frase)}" autocomplete="off"><label for="fs">Que no aparezca</label><input class="campo" id="fs" data-palabra="sin" value="${esc(f.sin)}" autocomplete="off">${f.sin && !f.frase && !state.q ? '<p class="pista">Para excluir palabras, escribe también qué buscar.</p>' : ''}</div></details>`;
 }
+function fuentesHTML() {
+  const actual = state.fuente || 'todas';
+  const elegibles = FUENTES_BUSQUEDA.filter(([k]) => k !== 'todas').map(([k]) => k);
+  const sitio = (k) => `<a class="sitio" href="${SITIOS[k]}" target="_blank" rel="noopener" aria-label="Abrir el sitio oficial de ${FUENTES[k]}">Sitio ↗</a>`;
+  const elegir = ([k, t]) => `<li><label><input type="radio" name="fuente" value="${k}" ${actual === k ? 'checked' : ''}><span>${k === 'todas' ? 'Todas las fuentes' : t}</span></label>${k === 'todas' ? '' : sitio(k)}</li>`;
+  const pronto = Object.entries(FUENTES).filter(([k]) => !elegibles.includes(k)).map(([k, t]) => `<li class="pronto"><label><input type="radio" disabled><span>${t} <span class="insignia">Pronto</span></span></label>${sitio(k)}</li>`).join('');
+  return `<div class="grupo"><h2>Fuentes</h2><ul class="fuentes-elegir">${FUENTES_BUSQUEDA.map(elegir).join('')}${pronto}</ul></div>`;
+}
+document.addEventListener('change', (e) => { if (e.target.name === 'fuente') { state.fuente = e.target.value; refrescarResultados(); } });
+
+// Flechas en las listas largas, para que se note que hay más.
+const lista = (id, titulo) => `<button type="button" class="mover" data-mover="${id}" data-paso="-1" hidden>▲ Subir</button><ul class="materias-lista" id="${id}" aria-label="${titulo}">`;
+function flechas() {
+  $$('.materias-lista').forEach((u) => {
+    const [sube, baja] = $$(`[data-mover="${u.id}"]`);
+    if (!baja) return;
+    const sobra = u.scrollHeight > u.clientHeight + 4;
+    sube.hidden = baja.hidden = !sobra;
+    sube.disabled = u.scrollTop < 4;
+    baja.disabled = u.scrollTop + u.clientHeight > u.scrollHeight - 4;
+  });
+}
+document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('materias-lista')) flechas(); }, true);
+document.addEventListener('toggle', flechas, true);
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mover]'); if (!b) return;
+  e.stopPropagation();
+  const u = document.getElementById(b.dataset.mover);
+  u.scrollBy({ top: Number(b.dataset.paso) * (u.clientHeight - 48), behavior: 'smooth' });
+}, true);
+new MutationObserver(() => requestAnimationFrame(flechas)).observe(document.getElementById('app'), { childList: true, subtree: true });
+
 function panelHTML() {
   const n = cuantos();
   return `<button type="button" class="btn sec abrir-filtros" id="af" aria-expanded="${state.abiertos}">Filtros${n ? ` (${n})` : ''}</button>
     <button type="button" class="enlace limpiar" id="lf" ${n ? '' : 'style="visibility:hidden"'}>Quitar todos los filtros</button>
-    <div class="filtros ${state.abiertos ? 'abiertos' : ''}">${filtrosHTML()}
-    <div><h2>Fuentes</h2><ul class="fuentes">${Object.entries(FUENTES).map(([k, t]) => `<li class="${DISPONIBLES.includes(k) ? 'activa' : ''}"><a href="${SITIOS[k]}" target="_blank" rel="noopener" title="Abrir el sitio oficial de ${t}"><span class="marcador"><i aria-hidden="true"></i><span>${t}</span></span>${DISPONIBLES.includes(k) ? '' : '<span class="insignia">Pronto</span>'}</a></li>`).join('')}</ul></div></div>`;
+    <div class="filtros ${state.abiertos ? 'abiertos' : ''}">${filtrosHTML()}</div>`;
 }
 function marcadosHTML() {
   const n = state.marks.length;
@@ -1034,6 +1076,7 @@ function dtHTML() {
 }
 function resultadosHTML() {
   const soloOtra = state.q && (state.fuente === 'dt' || state.fuente === 'bcn');
+  if (state.fuente === 'dt' && !state.q) return activosHTML() + '<div class="vacio"><h3>Escribe qué buscar</h3><p>Los dictámenes de la Dirección del Trabajo aparecen cuando escribes en el buscador.</p></div>';
   return activosHTML() + selectorFuenteHTML() + dtHTML() + bcnHTML() + (soloOtra ? '' : cuerpoResultados());
 }
 function cuerpoResultados() {
@@ -1345,6 +1388,7 @@ function refrescarResultados() {
   const l = $('#lst'); if (!l) return;
   $('#cnt').textContent = titulo();
   l.innerHTML = resultadosHTML(); enlazarLista();
+  $$('input[name=fuente]').forEach((x) => (x.checked = x.value === (state.fuente || 'todas')));
 }
 function refrescarMarcas() {
   const m = $('#marcados'); if (!m) return;
@@ -1681,8 +1725,8 @@ const falla = (e) => `<div class="nota" role="alert" style="margin-top:20px">No 
 
 async function viewMios(filtro = 'todos') {
   const mio = turno;
-  document.title = 'Mis dictámenes, Buscador jurídico DAEM Galvarino';
-  const cabeza = '<h1>Mis dictámenes</h1><p>Los que sigues, los que tienen una nota tuya y los que marcaste. Las notas se escriben dentro de cada dictamen.</p>';
+  document.title = 'Guardados, Buscador jurídico DAEM Galvarino';
+  const cabeza = '<h1>Guardados</h1><p>Dictámenes de la Contraloría que tú sigues, anotaste o marcaste. Las notas se escriben dentro de cada dictamen.</p>';
   pintar('m', `<div class="ancho estado pagina">${cabeza}${cargandoHTML}</div>`);
   const [s, n] = await conCarga('Cargando tus dictámenes', Promise.all([sb.from('seguimientos').select('documento_id'), sb.from('notas').select('documento_id,texto')]));
   if (mio !== turno) return;
@@ -1746,7 +1790,7 @@ function viewAyuda() {
   pintar('a', `<div class="ancho estado pagina ayuda-texto"><h1>Ayuda</h1>
     <h2>Cómo buscar</h2><ul><li>Escribe el problema con tus palabras. Todas deben aparecer en el dictamen.</li><li>Usa comillas para una frase exacta, por ejemplo "feriado legal".</li><li>Pon un guion delante de una palabra para excluirla.</li><li>Combina la búsqueda con los filtros de materia y año. En "Más filtros" hay otros.</li><li>El número de cada dictamen, por ejemplo D536N26, sirve para citarlo. Los dos últimos dígitos son el año.</li></ul>
     <h2>Qué es la coincidencia</h2><p>Indica qué tanto se parece el dictamen a lo que escribiste, comparado solo por las palabras. Se compara con el mejor resultado de la misma búsqueda: alta desde 70 % de ese resultado, media desde 40 % y baja bajo eso. También se buscan palabras equivalentes, como profesor y docente. No dice si el dictamen resuelve tu caso ni si sigue vigente.</p>
-    <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Seguir. Todo queda en Mis dictámenes. Todo queda en tu cuenta: lo encuentras desde cualquier computador.</p>
+    <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Seguir. Todo queda en Guardados. Todo queda en tu cuenta: lo encuentras desde cualquier computador.</p>
     <h2>Qué contiene</h2><p>Todos los dictámenes generales y municipales de la Contraloría General de la República desde ${desdeAnio()}, de cualquier tema y no solo de educación. ${avisoIncompleto()} ${LEY_CHILE ? 'Además puedes consultar normas en Ley Chile, de la BCN: se piden en el momento y no se guardan.' : ''} Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
 }
 
@@ -1767,12 +1811,12 @@ const PASOS = (v) => ({
     ['#sf', 'Buscar', 'Escribe el problema con tus palabras y presiona Buscar. Por ejemplo: feriado legal docente.'],
     ['.lateral', 'Filtros', 'Acota por materia, por año o por tus propios dictámenes.'],
     ['#ejemplo-recorrido', 'Ejemplo de resultado', 'Así se ve un dictamen encontrado. Este es inventado: sirve solo para mostrarte.', 1],
-    ['#ejemplo-recorrido', 'Seguir un dictamen', 'Con Seguir lo guardas en Mis dictámenes. El ejemplo quedó marcado como Lo sigo.', 2],
+    ['#ejemplo-recorrido', 'Seguir un dictamen', 'Con Seguir lo dejas en Guardados. El ejemplo quedó marcado como Lo sigo.', 2],
     ['#ejemplo-recorrido', 'Escribir una nota', 'Dentro de un dictamen puedes dejar una nota que solo ves tú.', 3],
     ['', 'Antes de usar un dictamen', 'Abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior. La coincidencia solo compara palabras.', 3],
   ],
   '#/mios': [
-    ['.pagina .opciones', 'Mis dictámenes', 'Elige qué ver: los que sigues, los que marcas o los que tienen nota.'],
+    ['.pagina .opciones', 'Guardados', 'Elige qué ver: los que sigues, los que marcas o los que tienen nota.'],
     ['.pagina .lista, .pagina .vacio', 'Tu lista', 'Aquí quedan guardados en tu cuenta. Los encuentras desde cualquier computador.'],
   ],
   '#/novedades': [
