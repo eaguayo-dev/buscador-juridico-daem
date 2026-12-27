@@ -624,6 +624,7 @@ body:has(.aviso-datos) .piepagina{padding-bottom:104px}
   .barra .inicial{display:none}
   .barra .cuenta{gap:8px}
 }
+.consejos>summary{display:inline-flex;align-items:center;min-height:40px;margin-top:8px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1192,6 +1193,10 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-reintentar]')) return;
   if (ruta === 'buscar') actualizar(); else route();
 });
+function consejosHTML() {
+  const caja = `<div class="vacio"><h3>Escribe el problema como lo contarías</h3><p>La búsqueda recorre el texto completo de cada dictamen. Puedes partir por una de estas consultas:</p>${ejemplosHTML()}</div>`;
+  return conExperiencia() ? `<details class="consejos"><summary class="enlace">Ver consejos</summary>${caja}</details>` : caja;
+}
 function resultadosHTML() {
   const soloOtra = state.q && (state.fuente === 'dt' || state.fuente === 'bcn');
   if (state.fuente === 'dt' && !state.q) return activosHTML() + '<div class="vacio"><h3>Escribe qué buscar</h3><p>Los dictámenes de la Dirección del Trabajo aparecen cuando escribes en el buscador.</p></div>';
@@ -1200,7 +1205,7 @@ function resultadosHTML() {
 function cuerpoResultados() {
   if (state.cargando && !state.res.length) return `<div class="vacio cargando" aria-label="Buscando">${'<span style="width:30%"></span><span></span><span style="width:80%;margin-bottom:28px"></span>'.repeat(3)}</div>`;
   if (state.error && !state.res.length) return falloHTML('No se pudo buscar. Revisa tu conexión a internet.', state.error);
-  if (!state.buscado) return `${recientesHTML()}<div class="vacio"><h3>Escribe el problema como lo contarías</h3><p>La búsqueda recorre el texto completo de cada dictamen. Puedes partir por una de estas consultas:</p>${ejemplosHTML()}</div>`;
+  if (!state.buscado) return recientesHTML() + consejosHTML();
   if (!state.res.length) return `${sugerenciaHTML()}<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${cuantos() ? ' o quita algún filtro' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p><p>${coberturaTexto()}</p></div>`;
   const paginas = paginasHTML();
   return `${resumenHTML()}${sugerenciaHTML()}${paginas}<ol class="lista">${state.res.map(fila).join('')}</ol>${paginas}`;
@@ -1276,7 +1281,9 @@ function paginasHTML() {
   const flecha = (ir, nombre, giro, activa) => `<button type="button" class="btn sec chico" data-ir="${ir}" aria-label="${nombre}" title="${nombre}" ${activa && !state.cargando ? '' : 'disabled'}><span style="display:flex;transform:rotate(${giro}deg)">${icono(I.atras, 18)}</span></button>`;
   return `<nav class="paginas" aria-label="Páginas de resultados">${flecha(Math.max(0, state.desplaz - state.cantidad), 'Página anterior', 0, state.desplaz > 0)}<span>${state.cargando ? 'Cargando' : `${num(desde)} a ${num(hasta)} de ${num(total)}`}</span>${flecha(state.desplaz + state.cantidad, 'Página siguiente', 180, hasta < total)}</nav>`;
 }
-const titulo = () => (state.buscado && !state.error && !(state.cargando && !state.res.length) ? `${num(state.total)} resultado${Number(state.total) === 1 ? '' : 's'}` : sinBuscar() ? 'Para empezar' : 'Resultados');
+const titulo = () => (state.buscado && !state.error && !(state.cargando && !state.res.length) ? `${num(state.total)} resultado${Number(state.total) === 1 ? '' : 's'}` : !sinBuscar() ? 'Resultados' : !conExperiencia() ? 'Para empezar' : leerVistos().length ? 'Lo último que revisaste' : 'Resultados');
+// Con 10 búsquedas hechas en este computador, los consejos pasan a estar a un clic.
+const conExperiencia = () => (misTipos().busqueda || 0) >= 10;
 const sinBuscar = () => !state.buscado && !state.cargando && !state.error;
 
 const botonEjemplo = (e) => `<button type="button" data-ejemplo="${esc(e)}">${icono(I.lupa, 16)}${esc(e)}</button>`;
@@ -1316,7 +1323,7 @@ function recientesHTML() {
   if (!vistos.length) return '';
   const parecidos = state.parecidos?.lista.length
     ? `<h3>Parecidos a lo que revisaste (${esc(entidades(state.parecidos.materia))})</h3><ol class="lista">${state.parecidos.lista.map((d) => tarjeta(d)).join('')}</ol>` : '';
-  return `<div class="recientes"><h3>Lo último que revisaste</h3><ol class="lista">${vistos.slice(0, 3).map((d) => tarjeta(d)).join('')}</ol>${parecidos}</div>`;
+  return `<div class="recientes">${conExperiencia() ? '' : '<h3>Lo último que revisaste</h3>'}<ol class="lista">${vistos.slice(0, 3).map((d) => tarjeta(d)).join('')}</ol>${parecidos}</div>`;
 }
 async function cargarParecidos() {
   const vistos = leerVistos();
