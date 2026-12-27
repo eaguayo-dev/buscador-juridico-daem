@@ -455,6 +455,46 @@ body:has(.trabajando:not([hidden])) .cargando{visibility:hidden}
 .anio{display:flex;align-items:center;justify-content:center;gap:16px;font-weight:700;font-size:15px;margin:10px 0 12px}
 .anio button{width:40px;height:36px;border:1px solid var(--linea);border-radius:6px;background:var(--blanco);color:var(--petroleo);font-size:18px;cursor:pointer}
 .anio button:disabled{opacity:.35;cursor:default}
+.piepagina{display:flex;gap:20px;justify-content:center;padding-top:8px;padding-bottom:24px}
+dialog.recorrido{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:hidden}
+dialog.recorrido::backdrop{background:transparent}
+.recorrido .foco{position:fixed;border-radius:8px;box-shadow:0 0 0 300vmax rgba(7,47,55,.55);border:2px solid var(--celeste)}
+.recorrido .paso{position:fixed;width:min(380px,calc(100vw - 16px));padding:20px 22px;background:var(--blanco);color:var(--negro);border-radius:8px;box-shadow:0 14px 34px rgba(7,47,55,.35)}
+.recorrido h2{font-size:19px;margin:0 0 8px}
+.recorrido p{margin:0}
+.recorrido .cuenta-paso{font-size:13px;color:#3F5A60;margin-bottom:6px}
+.recorrido .botones{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
+.explica{margin:0 0 10px}
+.detalle-dia{font-weight:700;margin:0 0 8px;min-height:1.6em}
+.leyenda{flex-wrap:wrap;row-gap:6px}
+.leyenda i:not(:first-child){margin-left:10px}
+.leyenda i.futuro{background:none;box-shadow:inset 0 0 0 1px #D5E3E9}
+#ejemplo-recorrido{background:var(--blanco);border:2px dashed var(--petroleo-2);border-radius:8px;padding:18px 20px;margin-bottom:12px}
+#ejemplo-recorrido h3{margin:8px 0 4px;font-size:18px}
+#ejemplo-recorrido p{margin:0 0 8px}
+.lectura-barra{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.lectura-barra h2{margin:0}
+.herramientas{display:flex;flex-wrap:wrap;gap:8px}
+.hoja .texto{white-space:normal}
+.hoja .texto p{margin:0 0 1em}
+.ficha.lectura{grid-template-columns:minmax(0,1fr);max-width:980px}
+.ficha.lectura aside{display:none}
+.ficha.lectura .texto{margin:0 auto}
+@media print{.herramientas{display:none!important}}
+/* Un solo indicador: las barras grises solo guardan el espacio. */
+.cargando{visibility:hidden}
+/* El pie queda abajo aunque la página sea corta, y el aviso no lo tapa. */
+#app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+#app>main{flex:1}
+body:has(.aviso-datos) .piepagina{padding-bottom:104px}
+/* Respuesta al pasar y al presionar. */
+.btn,.opcion,.lista>li,.enlace{transition:background-color .15s,border-color .15s,box-shadow .15s,transform .05s}
+.btn:active:not(:disabled),.opcion:active{transform:translateY(1px)}
+.btn:disabled{opacity:.5;cursor:default}
+.lista>li:hover{box-shadow:inset 3px 0 0 var(--petroleo-2)}
+#arriba{position:fixed;right:20px;bottom:20px;z-index:30;box-shadow:0 8px 20px rgba(7,47,55,.25)}
+#arriba[hidden]{display:none}
+@media print{#arriba{display:none}}
 </style>
 </head>
 <body>
@@ -572,7 +612,7 @@ function calendarioHTML(dias) {
         if (t < inicio || t > fin) { celdas.push('<li class="antes"></li>'); continue; }
         if (n) { usados++; total += n; }
         const nivel = !n ? 0 : n < 3 ? 1 : n < 8 ? 2 : n < 20 ? 3 : 4;
-        celdas.push(dia > hoy || dia < INICIO ? '<li class="futuro"></li>' : `<li class="n${nivel}" title="${fcorta(dia)}: ${n} ${n === 1 ? 'acción' : 'acciones'}"></li>`);
+        celdas.push(dia > hoy || dia < INICIO ? `<li class="futuro" title="${fcorta(dia)}: ${dia > hoy ? 'todavía no llega' : 'antes de que existiera el buscador'}"></li>` : `<li class="n${nivel}" title="${fcorta(dia)}: ${n} ${n === 1 ? 'acción' : 'acciones'}"></li>`);
       }
     }
     const flecha = (paso, texto, signo, no) => `<button type="button" data-paso="${paso}" aria-label="${texto}" title="${texto}" ${no ? 'disabled' : ''}>${signo}</button>`;
@@ -580,8 +620,16 @@ function calendarioHTML(dias) {
       <ul class="calendario" aria-hidden="true">${celdas.join('')}</ul>
       <div class="anio">${flecha(-1, 'Año anterior', '←', y === anios.at(-1))}<span>Año ${y}</span>${flecha(1, 'Año siguiente', '→', y === anios[0])}</div></div>`;
   });
-  return `${bloques.join('')}<p class="leyenda">Menos <i></i><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i> Más</p>`;
+  return `<p class="explica">Cada cuadro es un día. Mientras más oscuro, más búsquedas y dictámenes abiertos ese día.</p>${bloques.join('')}
+    <p class="detalle-dia" role="status">Pasa el mouse sobre un cuadro para ver su fecha y cuánto se usó.</p>
+    <p class="leyenda"><i class="futuro"></i>Sin registro <i></i>Sin uso <i class="n1"></i>1 a 2 <i class="n2"></i>3 a 7 <i class="n3"></i>8 a 19 <i class="n4"></i>20 o más</p>`;
 }
+// Al pasar o hacer clic en un cuadro, su fecha y uso quedan escritos debajo.
+for (const tipo of ['mouseover', 'click']) document.addEventListener(tipo, (e) => {
+  const celda = e.target.closest('.calendario li[title]'); if (!celda) return;
+  const destino = celda.closest('section').querySelector('.detalle-dia');
+  if (destino) destino.textContent = celda.title;
+});
 // Las flechas muestran el año vecino sin volver a pedir datos.
 document.addEventListener('click', (e) => {
   const boton = e.target.closest('[data-paso]'); if (!boton) return;
@@ -645,7 +693,7 @@ function barra(activa) {
   const e = state.session?.user?.email || '';
   const item = (h, t, k, p) => `<a href="${h}" data-nombre="${t}" aria-label="${t}" ${activa === k ? 'aria-current="page"' : ''}>${icono(p, 22)}<span aria-hidden="true">${t}</span></a>`;
   return `<header class="barra"><div class="ancho"><a class="marca" href="#/buscar" aria-label="Ir al inicio">${logo(150)}</a>
-    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Mis dictámenes', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/ayuda', 'Ayuda', 'a', I.ayuda)}${item('#/estado', state.revisor ? 'Estado del sistema' : 'Mi uso', 'e', I.estado)}</nav>
+    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Mis dictámenes', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/estado', state.revisor ? 'Estado del sistema' : 'Mi uso', 'e', I.estado)}</nav>
     <div class="cuenta"><span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
 }
 // El alto de la barra cambia en tablet: se mide para ubicar lo que queda debajo.
@@ -676,7 +724,8 @@ function avisoDatosHTML() {
 function pintar(activa, cuerpo) {
   const menu = $('.menu'), linea = $('.marca-menu');
   if (menu && linea) { const m = menu.getBoundingClientRect(), l = linea.getBoundingClientRect(); lineaMenu = [l.left - m.left + menu.scrollLeft, l.width]; }
-  app.innerHTML = barra(activa) + `<main>${cuerpo}</main>` + avisoDatosHTML();
+  app.innerHTML = barra(activa) + `<main>${cuerpo}</main><footer class="ancho piepagina"><button type="button" class="enlace" id="verrecorrido">Ver el recorrido</button><a class="enlace" href="#/ayuda">Ayuda escrita</a></footer>` + avisoDatosHTML();
+  $('#verrecorrido').onclick = () => { const v = seccion(); if (v === '#/buscar' && location.hash !== v) location.hash = v; setTimeout(() => recorrido(v), 50); };
   medirBarra();
   moverLinea();
   const ok = $('#entendido');
@@ -1315,9 +1364,11 @@ async function viewDoc(id) {
       <div class="fila"><span class="insignia fuente">Contraloría General de la República</span>${insigniaEstado(d.estado)}</div>
       <h1>Dictamen ${esc(d.numero)}</h1><p class="cuando">${esc(flarga(d.fecha))}</p>${d.descriptores ? `<p class="materias">${esc(entidades(d.descriptores))}</p>` : ''}
       <div class="fila acciones"><a class="btn" href="${url(d.url_original)}" target="_blank" rel="noopener">Abrir en la Contraloría${icono(I.fuera, 16)}</a><button class="btn sec" id="ct">Copiar cita</button><button class="btn sec" id="ip">Imprimir o guardar PDF</button><button class="btn sec" id="sg" aria-pressed="${sigo}">${sigo ? 'Dejar de seguir' : 'Seguir'}</button></div></div></div>
-    <div class="ancho ficha"><article class="hoja"><h2>Texto completo</h2>
+    <div class="ancho ficha"><article class="hoja"><div class="lectura-barra"><h2>Texto completo</h2><div class="herramientas">
+      <button type="button" class="btn chico sec" id="menos" aria-label="Letra más chica" title="Letra más chica">A−</button><button type="button" class="btn chico sec" id="mas" aria-label="Letra más grande" title="Letra más grande">A+</button>
+      <button type="button" class="btn chico sec" id="leer" aria-pressed="false">Vista de lectura</button><button type="button" class="btn chico" id="copiartexto" ${texto ? '' : 'disabled'}>Copiar texto</button></div></div>
       ${danado ? '<div class="nota">En la descarga se perdieron tildes y eñes, que aparecen como un signo de interrogación. Para citar textualmente, usa el original de la Contraloría.</div>' : ''}
-      <div class="texto">${esc(texto) || 'La fuente no publica el texto de este dictamen.'}</div></article>
+      <div class="texto">${texto ? texto.split(/\n+/).filter((x) => x.trim()).map((x) => `<p>${esc(x.trim())}</p>`).join('') : 'La fuente no publica el texto de este dictamen.'}</div></article>
     <aside>
       <section class="bloque"><h2>¿Te sirvió este dictamen?</h2>
         <div id="vt" role="status">${voto ? '<p class="pequeno">Gracias, ya respondiste.</p>' : '<div class="fila"><button type="button" class="btn chico sec" data-voto="sirve">Sí me sirvió</button><button type="button" class="btn chico sec" data-voto="no_sirve">No me sirvió</button></div>'}</div></section>
@@ -1340,6 +1391,21 @@ async function viewDoc(id) {
     $('#vt').innerHTML = '<p class="pequeno">Gracias, quedó anotado sin tu nombre.</p>';
   }));
   $('#ip').onclick = () => window.print();
+  const letra = (paso = 0) => {
+    const n = Math.min(26, Math.max(15, (Number(localStorage.getItem('letra')) || 17) + paso));
+    localStorage.setItem('letra', n);
+    $('.hoja .texto').style.fontSize = `${n}px`;
+    $('#menos').disabled = n <= 15; $('#mas').disabled = n >= 26;
+  };
+  letra();
+  $('#menos').onclick = () => letra(-2);
+  $('#mas').onclick = () => letra(2);
+  $('#leer').onclick = (ev) => {
+    const si = $('.ficha').classList.toggle('lectura'), b = ev.currentTarget;
+    b.textContent = si ? 'Salir de lectura' : 'Vista de lectura'; b.setAttribute('aria-pressed', si);
+    $('.hoja').scrollIntoView({ block: 'start' });
+  };
+  $('#copiartexto').onclick = () => copiar(texto, 'Texto copiado');
   relacionados(id, d.descriptores, mio);
   $('#vh').onclick = async () => {
     const ok = (await sha256(d.texto || '')) === d.texto_sha256;
@@ -1463,7 +1529,7 @@ function pintarCarga() {
   const texto = [...tareas.values()].at(-1);
   if (!texto) { cajaCarga.hidden = true; clearInterval(relojSegundos); inicioCarga = 0; return; }
   if (!inicioCarga) { inicioCarga = Date.now(); contarSegundos(); relojSegundos = setInterval(contarSegundos, 1000); }
-  const poner = (t) => { cajaCarga.children[1].textContent = t; cajaCarga.hidden = false; };
+  const poner = (t) => { $('#app > .trabajando')?.remove(); cajaCarga.children[1].textContent = t; cajaCarga.hidden = false; };
   if (cajaCarga.hidden) relojCarga = setTimeout(() => poner(texto), 250); else poner(texto);
   relojLento = setTimeout(() => poner(`${texto}. Sigue trabajando, espera un momento`), 4000);
 }
@@ -1560,18 +1626,136 @@ document.addEventListener('click', (e) => {
   const a = li.querySelector('h3 a'); if (a) location.hash = a.getAttribute('href');
 });
 
+/* ---------- Recorrido para quien entra ---------- */
+// Paso a paso y sin atajos: solo al final se puede cerrar.
+// Cada sección se explica la primera vez que se entra. El cuarto dato es la etapa del ejemplo.
+const mostrados = new Set();
+const PASOS = (v) => ({
+  '#/buscar': [
+    ['', 'Te mostramos el buscador', 'Son pocos pasos. Cada sección se explica la primera vez que entras.'],
+    ['#sf', 'Buscar', 'Escribe el problema con tus palabras y presiona Buscar. Por ejemplo: feriado legal docente.'],
+    ['.lateral', 'Filtros', 'Acota por materia, por año o por tus propios dictámenes.'],
+    ['#ejemplo-recorrido', 'Ejemplo de resultado', 'Así se ve un dictamen encontrado. Este es inventado: sirve solo para mostrarte.', 1],
+    ['#ejemplo-recorrido', 'Seguir un dictamen', 'Con Seguir lo guardas en Mis dictámenes. El ejemplo quedó marcado como Lo sigo.', 2],
+    ['#ejemplo-recorrido', 'Escribir una nota', 'Dentro de un dictamen puedes dejar una nota que solo ves tú.', 3],
+    ['', 'Antes de usar un dictamen', 'Abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior. La coincidencia solo compara palabras.', 3],
+  ],
+  '#/mios': [
+    ['.pagina .opciones', 'Mis dictámenes', 'Elige qué ver: los que sigues, los que marcas o los que tienen nota.'],
+    ['.pagina .lista, .pagina .vacio', 'Tu lista', 'Aquí quedan guardados en tu cuenta. Los encuentras desde cualquier computador.'],
+  ],
+  '#/novedades': [
+    ['#temas', 'Materias', 'Toca una materia para ver solo los dictámenes de ese tema.'],
+    ['.pagina .cantidad', 'Cuántos ver', 'Estos son los más recientes que están guardados. Elige cuántos mostrar.'],
+  ],
+  '#/estado': [
+    ['.cifras', 'Lo que hay guardado', 'Cuántos dictámenes hay y desde qué fecha.'],
+    ['.calendario', 'Tu calendario', 'Cada cuadro es un día: más oscuro es más uso. Toca uno para ver su fecha.'],
+  ],
+}[v]);
+const seccion = () => { const h = location.hash; return PASOS(h) ? h : '#/buscar'; };
+function alEntrar(v) {
+  const abierto = $('dialog.recorrido');
+  if (abierto && abierto.dataset.vista !== v) abierto.salir();
+  const clave = `recorrido:${state.session?.user?.id}:${v}`;
+  if (PASOS(v) && !mostrados.has(clave) && localStorage.getItem(clave) !== 'no') recorrido(v);
+}
+function recorrido(vista = seccion()) {
+  if (!state.session || $('dialog.recorrido')) return;
+  const clave = `recorrido:${state.session.user?.id}:${vista}`, pasos = PASOS(vista);
+  const conEjemplo = pasos.some((p) => p[3]);
+  mostrados.add(clave);
+  let i = 0, listo = false;
+  const d = document.createElement('dialog');
+  d.className = 'recorrido';
+  d.setAttribute('aria-labelledby', 'rt');
+  d.innerHTML = '<div class="foco"></div><div class="paso"></div>';
+  document.body.appendChild(d);
+  const foco = d.firstChild, caja = d.lastChild;
+  const ubicar = () => {
+    const el = pasos[i][0] ? $(pasos[i][0]) : null, W = innerWidth, H = innerHeight;
+    const r = el?.getBoundingClientRect();
+    const w = caja.offsetWidth, h = caja.offsetHeight;
+    let x = (W - w) / 2, y = (H - h) / 2;
+    if (r && r.width) {
+      const t = Math.max(r.top - 6, 4), z = Math.min(r.bottom + 6, H - 4), l = Math.max(r.left - 6, 4), dr = Math.min(r.right + 6, W - 4);
+      Object.assign(foco.style, { top: `${t}px`, left: `${l}px`, width: `${dr - l}px`, height: `${Math.max(z - t, 0)}px` });
+      if (z + 12 + h <= H) { x = l; y = z + 12; }
+      else if (dr + 12 + w <= W) { x = dr + 12; y = t; }
+      else { x = l; y = t - h - 12; }
+    } else Object.assign(foco.style, { top: '50%', left: '50%', width: '0px', height: '0px' });
+    caja.style.left = `${Math.max(8, Math.min(x, W - w - 8))}px`;
+    caja.style.top = `${Math.max(8, Math.min(y, H - h - 8))}px`;
+  };
+  // Los ejemplos solo se dibujan en pantalla: no se guarda nada en la cuenta.
+  const ejemplo = () => {
+    if (!conEjemplo) return;
+    const etapa = pasos[i][3] || 0;
+    let caso = $('#ejemplo-recorrido');
+    const q = $('#q');
+    if (q) q.value = i ? 'feriado legal docente' : state.q;
+    if (!etapa) return caso?.remove();
+    if (!caso) {
+      const lista = $('#lst'); if (!lista) return;
+      caso = document.createElement('article');
+      caso.id = 'ejemplo-recorrido';
+      lista.before(caso);
+    }
+    caso.innerHTML = `<p><span class="insignia aviso">Ejemplo</span> ${etapa > 1 ? '<span class="insignia">Lo sigo</span>' : ''}</p>
+      <h3>Feriado legal de un docente a contrata</h3><p>Dictamen inventado para mostrar cómo se usa el buscador.</p>
+      <span class="btn chico ${etapa > 1 ? '' : 'sec'}">${etapa > 1 ? 'Siguiendo' : 'Seguir'}</span>
+      ${etapa > 2 ? '<p class="minota">Mi nota: revisar antes de responder a la escuela.</p>' : ''}`;
+  };
+  const quitar = () => { $('#ejemplo-recorrido')?.remove(); const q = $('#q'); if (conEjemplo && q) q.value = state.q; };
+  const cerrar = (noMas) => { listo = true; if (noMas) localStorage.setItem(clave, 'no'); d.close(); };
+  const dibujar = () => {
+    const [sel, titulo, texto] = pasos[i], ultimo = i === pasos.length - 1;
+    caja.innerHTML = `<p class="cuenta-paso">Paso ${i + 1} de ${pasos.length}</p><h2 id="rt">${titulo}</h2><p>${texto}</p><div class="botones">
+      ${i ? '<button type="button" class="btn chico sec" data-ir="-1">Atrás</button>' : ''}
+      ${ultimo ? `<button type="button" class="btn chico sec" data-fin="0">${conEjemplo ? 'Eliminar ejemplos' : 'Terminar'} y ver después</button><button type="button" class="btn chico" data-fin="1">${conEjemplo ? 'Eliminar ejemplos y no mostrar más' : 'Terminar y no ver más'}</button>`
+        : '<button type="button" class="btn chico" data-ir="1">Siguiente</button>'}</div>`;
+    $$('[data-ir]', caja).forEach((b) => (b.onclick = () => { i += Number(b.dataset.ir); dibujar(); }));
+    $$('[data-fin]', caja).forEach((b) => (b.onclick = () => cerrar(b.dataset.fin === '1')));
+    ejemplo();
+    const el = sel && $(sel);
+    if (el) el.scrollIntoView({ block: el.offsetHeight > innerHeight * 0.6 ? 'start' : 'center', behavior: 'instant' });
+    if (el && el.offsetHeight > innerHeight * 0.6) window.scrollBy(0, -90);
+    ubicar();
+    $('[data-ir="1"], [data-fin="1"]', caja).focus({ preventScroll: true });
+  };
+  // Escape no cierra; si el navegador lo cierra igual, se vuelve a abrir.
+  d.addEventListener('cancel', (e) => e.preventDefault());
+  d.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.preventDefault(); });
+  const reloj = setInterval(() => (state.session ? ubicar() : cerrar(false)), 300);
+  d.addEventListener('close', () => {
+    if (!listo && state.session) return d.showModal();
+    clearInterval(reloj); quitar(); d.remove(); window.scrollTo(0, 0);
+  });
+  d.dataset.vista = vista;
+  d.salir = () => { mostrados.delete(clave); listo = true; clearInterval(reloj); quitar(); d.close(); d.remove(); };
+  d.showModal();
+  dibujar();
+}
+
+// Volver arriba en listas y dictámenes largos.
+const arriba = Object.assign(document.createElement('button'), { id: 'arriba', type: 'button', className: 'btn chico', textContent: '↑ Volver arriba', hidden: true });
+arriba.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+document.body.appendChild(arriba);
+addEventListener('scroll', () => { arriba.hidden = !state.session || window.scrollY < 600; }, { passive: true });
+
 /* ---------- Rutas ---------- */
 let ruta = '';
 function route() {
   turno++;
   if (!state.session) { ruta = ''; return viewLogin(); }
   if (ruta === 'buscar') state.scroll = window.scrollY;
-  $$('dialog').forEach((d) => d.close());
+  $$('dialog:not(.recorrido)').forEach((d) => d.close());
   const h = location.hash;
   if (h.startsWith('#/doc/')) { ruta = 'doc'; window.scrollTo(0, 0); return viewDoc(decodeURIComponent(h.slice(6))); }
   const secciones = { '#/mios': viewMios, '#/novedades': viewNovedades, '#/ayuda': viewAyuda, '#/estado': state.revisor ? viewEstado : viewMiUso };
-  if (secciones[h]) { ruta = h; window.scrollTo(0, 0); return secciones[h](); }
+  if (secciones[h]) { ruta = h; window.scrollTo(0, 0); const t = turno; return Promise.resolve(secciones[h]()).then(() => { if (t === turno) alEntrar(h); }); }
   ruta = 'buscar'; viewBuscar(); window.scrollTo(0, state.scroll);
+  alEntrar('#/buscar');
 }
 async function iniciar(session) {
   if (session && !OK.test(session.user?.email || '')) {
