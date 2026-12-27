@@ -626,6 +626,15 @@ body:has(.aviso-datos) .piepagina{padding-bottom:104px}
   .barra .cuenta{gap:8px}
 }
 .consejos>summary{display:inline-flex;align-items:center;min-height:40px;margin-top:8px;cursor:pointer}
+.cuerpo{padding-bottom:24px}
+/* Los resultados mandan el alto: así acortar los filtros no mueve la página. */
+@media(min-width:921px){.resultados{min-height:calc(100vh - var(--alto-barra,77px) - 16px)}}
+.piepagina{padding:14px 0 12px}
+body:has(.aviso-datos) .piepagina{padding-bottom:104px}
+.piepagina .ancho{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 32px;font-size:13px}
+.piepagina p{margin:0}
+.piepagina .pie-enlaces{display:flex;gap:20px}
+.piepagina .firma{flex-basis:100%;border-top:1px solid #4D7BA6;padding-top:8px;margin-top:6px;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -853,6 +862,15 @@ function medirBarra() {
   if (linea && activo) { linea.style.transform = `translateX(${activo.offsetLeft}px)`; linea.style.width = `${activo.offsetWidth}px`; }
 }
 window.addEventListener('resize', medirBarra);
+function ajustarFiltros() {
+  const c = $('.cuerpo'), l = $('.lateral'); if (!c || !l) return;
+  if (window.innerWidth <= 920) { l.style.maxHeight = ''; return; }
+  const tope = ($('.barra')?.offsetHeight || 77) + 16;
+  const fin = c.getBoundingClientRect().bottom - parseFloat(getComputedStyle(c).paddingBottom);
+  l.style.maxHeight = `${Math.max(160, Math.min(window.innerHeight, fin) - tope)}px`;
+}
+window.addEventListener('scroll', ajustarFiltros, { passive: true });
+window.addEventListener('resize', ajustarFiltros);
 document.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') medirBarra(); }, true);
 // Recuerda dónde iba la línea del menú para deslizarla desde ahí al volver a dibujar.
 let lineaMenu = null;
@@ -917,12 +935,12 @@ function pintar(activa, cuerpo) {
   const menu = $('.menu'), linea = $('.marca-menu');
   if (menu && linea) { const m = menu.getBoundingClientRect(), l = linea.getBoundingClientRect(); lineaMenu = [l.left - m.left + menu.scrollLeft, l.width]; }
   app.innerHTML = barra(activa) + `<main>${cuerpo}</main><footer class="piepagina"><div class="ancho">
-    <div><h2>Qué hay aquí</h2><p id="cob">${coberturaPie()}</p></div>
-    <div><h2>Antes de usar un dictamen</h2><p>Abre el original en su sitio oficial y revisa que siga vigente.</p></div>
-    <div><h2>Ayuda</h2><p><button type="button" class="enlace" id="verrecorrido">Ver el recorrido</button></p><p><a class="enlace" href="#/ayuda">Ayuda escrita</a></p><p><a class="enlace" href="/privacidad">Privacidad</a></p></div>
+    <p><span id="cob">${coberturaPie()}</span> Abre el original en su sitio oficial y revisa que siga vigente.</p>
+    <p class="pie-enlaces"><button type="button" class="enlace" id="verrecorrido">Ver el recorrido</button><a class="enlace" href="#/ayuda">Ayuda escrita</a><a class="enlace" href="/privacidad">Privacidad</a></p>
     <p class="firma">Departamento de Educación, Municipalidad de Galvarino</p></div></footer>` + avisoDatosHTML();
   $('#verrecorrido').onclick = () => { const v = seccion(); if (v === '#/buscar' && location.hash !== v) location.hash = v; setTimeout(() => recorrido(v), 50); };
   medirBarra();
+  ajustarFiltros();
   moverLinea();
   const ok = $('#entendido');
   if (ok) ok.onclick = () => { document.cookie = 'aviso_graficos=1; max-age=31536000; path=/; SameSite=Lax; Secure'; ok.closest('.aviso-datos').remove(); };
