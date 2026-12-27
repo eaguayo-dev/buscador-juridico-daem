@@ -791,7 +791,7 @@ const titulo = () => (state.buscado && !state.error && !(state.cargando && !stat
 
 const botonEjemplo = (e) => `<button type="button" data-ejemplo="${esc(e)}">${icono(I.lupa, 16)}${esc(e)}</button>`;
 // Las materias de los dictámenes que la persona abrió, sin repetir.
-const materiasVistas = () => [...new Set(leerVistos().flatMap((v) => entidades(v.descriptores || '').toLowerCase().split(',').map((x) => x.trim())).filter((x) => x.length > 2))];
+const materiasVistas = () => [...new Set(leerVistos().flatMap((v) => entidades(v.descriptores || '').toLowerCase().split(',').map((x) => x.trim())).filter((x) => x.length > 2 && x !== 'mun'))]; // "mun" solo marca que es municipal
 function ejemplosHTML() {
   const materias = materiasVistas();
   if (!materias.length) return `<div class="ejemplos">${EJEMPLOS.map(botonEjemplo).join('')}</div>`;
@@ -830,7 +830,7 @@ function recientesHTML() {
 }
 async function cargarParecidos() {
   const vistos = leerVistos();
-  const materia = (vistos[0]?.descriptores || '').split(',')[0].trim().toLowerCase();
+  const materia = materiasVistas()[0];
   if (!materia) return;
   const { data } = await sb.rpc('buscar_con_filtros', { q: '', materias: [materia], orden: 'fecha', lim: 10 });
   if (!data) return;
