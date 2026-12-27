@@ -843,7 +843,7 @@ function cerrarSesion() { memoria.clear(); state.session = null; state.marks = [
 // Los años de la entrada salen de la base; si no responde, se usan los últimos que vio este equipo.
 const coberturaGuardada = () => { try { const c = JSON.parse(localStorage.getItem('cobertura')); if (c?.desde && c?.hasta) return c; } catch {} return { desde: 2014, hasta: new Date().getFullYear() }; };
 const aniosDe = (c) => Array.from({ length: c.hasta - c.desde + 1 }, (_, i) => c.desde + i);
-const textoAnios = (c) => `Reúne los años ${c.desde} a ${c.hasta}.${INFORMADOS[c.desde] && c.del_primero < INFORMADOS[c.desde] * 0.99 ? ` ${c.desde} todavía se está completando.` : ''}`;
+const textoAnios = (c) => `De la Contraloría están los años ${c.desde} a ${c.hasta}.${INFORMADOS[c.desde] && c.del_primero < INFORMADOS[c.desde] * 0.99 ? ` ${c.desde} todavía se está completando.` : ''}`;
 const lomos = (c) => aniosDe(c).map((a) => `<span><b>${a}</b></span>`).join('');
 async function actualizarEntrada() {
   const { data } = await sb.rpc('cobertura_publica');
@@ -857,7 +857,7 @@ function viewLogin() {
   const c = coberturaGuardada();
   document.title = 'Ingresar, Buscador jurídico DAEM Galvarino';
   app.innerHTML = `<main class="acceso"><div class="portada">
-    <div><h1>Dictámenes de la Contraloría, a mano</h1><p>Busca en el texto completo, abre el original y comprueba que la copia guardada no ha cambiado. <span id="anios-texto">${textoAnios(c)}</span></p></div>
+    <div><h1>Consultas jurídicas del DAEM, a mano</h1><p>Busca en los dictámenes de la Contraloría y de la Dirección del Trabajo, abre el original, guarda los que te sirven y anota lo importante. <span id="anios-texto">${textoAnios(c)}</span></p></div>
     <div class="estante" aria-hidden="true" style="grid-template-columns:repeat(${aniosDe(c).length},1fr)">${lomos(c)}</div></div>
     <div class="entrada"><div>${logo(250)}
     <div><h2>Ingresar</h2><p style="margin-top:8px">Usa tu cuenta institucional de Google.</p></div>
