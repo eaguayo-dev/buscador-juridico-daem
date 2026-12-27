@@ -15,7 +15,7 @@
   --tope:1728px; /* ancho de una pantalla de 16 pulgadas */
   --petroleo:#174A75; --petroleo-2:#1F5C8E; --celeste:#D3E5F5; --celeste-2:#E7F1FB; --fondo:#F6F9FD;
   --linea:#CBDCEC; --borde:#5A81A8; --negro:#000; --blanco:#fff; --ambar:#F8E9B8; --ambar-borde:#8A6A0A; --verde:#D6ECDD;
-  --titulo:'Sora',system-ui,sans-serif; --texto:'DM Sans',system-ui,sans-serif;
+  --titulo:"Century Gothic",CenturyGothic,'Sora',system-ui,sans-serif; --texto:"Century Gothic",CenturyGothic,'DM Sans',system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -635,6 +635,10 @@ body:has(.aviso-datos) .piepagina{padding-bottom:104px}
 .piepagina p{margin:0}
 .piepagina .pie-enlaces{display:flex;gap:20px}
 .piepagina .firma{flex-basis:100%;border-top:1px solid #4D7BA6;padding-top:8px;margin-top:6px;font-size:12.5px}
+/* El aviso es para la pantalla: impreso salía en todas las hojas. */
+@media print{.aviso-datos,dialog{display:none!important}}
+.con-marca{display:inline-flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+.con-marca input{width:18px;height:18px;accent-color:var(--petroleo)}
 </style>
 </head>
 <body>
@@ -1630,6 +1634,7 @@ const SIN_PESO = new Set(['para', 'por', 'con', 'sin', 'los', 'las', 'del', 'una
 const plano = (t) => t.split('').map((c) => c.normalize('NFD')[0].toLowerCase()).join('');
 function marcarBuscado() {
   window.CSS?.highlights?.delete('buscado');
+  $('.con-marca')?.remove();
   const caja = $('.hoja .texto');
   const raices = [...new Set((plano(state.q || '').match(/[a-zñ0-9]{3,}/g) || []).filter((w) => !SIN_PESO.has(w)).map((w) => (w.length > 4 ? w.replace(/(es|s)$/, '') : w)))];
   if (!caja || !raices.length || !window.Highlight) return;
@@ -1642,6 +1647,7 @@ function marcarBuscado() {
   }
   if (!rangos.length) return;
   CSS.highlights.set('buscado', new Highlight(...rangos));
+  $('#iw')?.insertAdjacentHTML('afterend', '<label class="con-marca"><input type="checkbox" id="conmarca"> PDF con resaltado</label>');
   caja.insertAdjacentHTML('beforebegin', `<div class="resaltado" role="status"><p>Resaltado lo que buscaste: <b>${esc(state.q)}</b>. ${rangos.length === 1 ? '1 vez' : `${num(rangos.length)} veces`}.</p><button type="button" class="btn chico sec" id="ir-marca">Ir a la primera</button><button type="button" class="enlace" id="sin-marca">Quitar resaltado</button></div>`);
   let actual = -1;
   $('#ir-marca').onclick = (e) => {
@@ -1652,15 +1658,23 @@ function marcarBuscado() {
     CSS.highlights.set('actual', new Highlight(visibles[actual]));
     e.target.textContent = 'Ir a la siguiente';
   };
-  $('#sin-marca').onclick = () => { CSS.highlights.delete('buscado'); CSS.highlights.delete('actual'); $('.resaltado').remove(); };
+  $('#sin-marca').onclick = () => { CSS.highlights.delete('buscado'); CSS.highlights.delete('actual'); $('.resaltado').remove(); $('.con-marca')?.remove(); };
 }
 
 // Word abre este archivo tal cual: es una página con la extensión .doc.
+// El PDF sale sin resaltado, salvo que se marque la casilla. Vale también para Ctrl o Cmd + P.
+let marcasGuardadas = [];
+window.addEventListener('beforeprint', () => {
+  if (!window.CSS?.highlights || $('#conmarca')?.checked) return;
+  marcasGuardadas = ['buscado', 'actual'].map((n) => [n, CSS.highlights.get(n)]).filter(([, h]) => h);
+  marcasGuardadas.forEach(([n]) => CSS.highlights.delete(n));
+});
+window.addEventListener('afterprint', () => { marcasGuardadas.forEach(([n, h]) => CSS.highlights.set(n, h)); marcasGuardadas = []; });
 function guardarWord(d) {
   const copia = $('.hoja .texto').cloneNode(true);
   $$('[hidden]', copia).forEach((x) => x.removeAttribute('hidden'));
   copia.removeAttribute('style');
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Dictamen ${esc(d.numero)}</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:12pt;line-height:1.5}h1{font-size:18pt}h3{font-size:13pt}</style></head><body><h1>Dictamen ${esc(d.numero)}</h1><p>${esc(flarga(d.fecha))}</p><p><i>${esc(entidades(d.descriptores || ''))}</i></p>${copia.innerHTML}<p>Fuente: Contraloría General de la República. ${url(d.url_original)}</p></body></html>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Dictamen ${esc(d.numero)}</title><style>body{font-family:'Century Gothic',CenturyGothic,Calibri,Arial,sans-serif;font-size:11pt;line-height:1.5}h1{font-size:18pt}h3{font-size:13pt}</style></head><body><h1>Dictamen ${esc(d.numero)}</h1><p>${esc(flarga(d.fecha))}</p><p><i>${esc(entidades(d.descriptores || ''))}</i></p>${copia.innerHTML}<p>Fuente: Contraloría General de la República. ${url(d.url_original)}</p></body></html>`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
   a.download = `Dictamen ${d.numero.replace(/[^\wÑñ-]+/g, ' ').trim()}.doc`;
