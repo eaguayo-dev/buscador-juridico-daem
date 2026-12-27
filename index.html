@@ -445,13 +445,16 @@ dialog::backdrop{background:rgba(6,40,47,.6)}
 .lateral h2{margin-bottom:12px}
 /* Un solo indicador de carga: mientras está la caja del centro, las barras grises quedan ocultas. */
 body:has(.trabajando:not([hidden])) .cargando{visibility:hidden}
-.calendario{grid-template-rows:16px repeat(7,12px)}
+.calendario{grid-template-rows:16px repeat(7,auto);grid-auto-columns:minmax(10px,1fr)}
+.calendario li:not(.mes){width:auto;height:auto;aspect-ratio:1}
+.calendario li.mes{min-width:0}
+/* La vista de uso y estado ocupa todo el ancho de la ventana. */
+.ancho.estado:not(.pagina){max-width:none;padding-left:32px;padding-right:32px}
 .calendario li.mes{background:none;height:16px;font-size:11px;line-height:14px;white-space:nowrap;overflow:visible;color:#3F5A60}
 .calendario li.futuro{background:none;box-shadow:inset 0 0 0 1px #D5E3E9}
-.calendario.grande{grid-template-rows:18px repeat(7,22px);grid-auto-columns:22px;gap:4px}
-.calendario.grande li:not(.mes){width:22px;height:22px;border-radius:3px}
-.calendario.grande li.mes{font-size:13px}
-.anio{font-weight:700;font-size:14px;margin:2px 0 12px}
+.anio{display:flex;align-items:center;justify-content:center;gap:16px;font-weight:700;font-size:15px;margin:10px 0 12px}
+.anio button{width:40px;height:36px;border:1px solid var(--linea);border-radius:6px;background:var(--blanco);color:var(--petroleo);font-size:18px;cursor:pointer}
+.anio button:disabled{opacity:.35;cursor:default}
 </style>
 </head>
 <body>
@@ -554,12 +557,13 @@ function calendarioHTML(dias) {
   const anios = [];
   for (let y = Number(hoy.slice(0, 4)); y >= Number(INICIO.slice(0, 4)); y--) anios.push(y);
   const bloques = anios.map((y) => {
+    // Se dibuja el año completo: lo que aún no tiene registro queda en blanco.
     const desde = `${y}-01-01` < INICIO ? INICIO : `${y}-01-01`;
-    const inicio = Date.parse(`${desde}T12:00:00Z`), fin = Date.parse(`${y}-12-31T12:00:00Z`);
+    const inicio = Date.parse(`${y}-01-01T12:00:00Z`), fin = Date.parse(`${y}-12-31T12:00:00Z`);
     const primero = inicio - ((new Date(inicio).getUTCDay() + 6) % 7) * 864e5;
     const celdas = [];
-    let usados = 0, total = 0, semanas = 0, mesPuesto = -1;
-    for (let lunes = primero; lunes <= fin; lunes += 7 * 864e5, semanas++) {
+    let usados = 0, total = 0, mesPuesto = -1;
+    for (let lunes = primero; lunes <= fin; lunes += 7 * 864e5) {
       const ultimo = new Date(Math.min(lunes + 6 * 864e5, fin)).getUTCMonth();
       celdas.push(`<li class="mes">${ultimo !== mesPuesto ? MES[ultimo] : ''}</li>`);
       mesPuesto = ultimo;
@@ -568,14 +572,25 @@ function calendarioHTML(dias) {
         if (t < inicio || t > fin) { celdas.push('<li class="antes"></li>'); continue; }
         if (n) { usados++; total += n; }
         const nivel = !n ? 0 : n < 3 ? 1 : n < 8 ? 2 : n < 20 ? 3 : 4;
-        celdas.push(dia > hoy ? '<li class="futuro"></li>' : `<li class="n${nivel}" title="${fcorta(dia)}: ${n} ${n === 1 ? 'acción' : 'acciones'}"></li>`);
+        celdas.push(dia > hoy || dia < INICIO ? '<li class="futuro"></li>' : `<li class="n${nivel}" title="${fcorta(dia)}: ${n} ${n === 1 ? 'acción' : 'acciones'}"></li>`);
       }
     }
-    return `<p><b>${usados}</b> ${usados === 1 ? 'día' : 'días'} con uso y <b>${num(total)}</b> ${total === 1 ? 'acción' : 'acciones'} ${desde === INICIO ? `desde el ${fcorta(INICIO)}` : `en ${y}`}.</p>
-      <ul class="calendario${semanas < 15 ? ' grande' : ''}" aria-hidden="true">${celdas.join('')}</ul><p class="anio">Año ${y}</p>`;
+    const flecha = (paso, texto, signo, no) => `<button type="button" data-paso="${paso}" aria-label="${texto}" title="${texto}" ${no ? 'disabled' : ''}>${signo}</button>`;
+    return `<div data-anio-uso="${y}" ${y === anios[0] ? '' : 'hidden'}><p><b>${usados}</b> ${usados === 1 ? 'día' : 'días'} con uso y <b>${num(total)}</b> ${total === 1 ? 'acción' : 'acciones'} ${desde === INICIO ? `desde el ${fcorta(INICIO)}` : `en ${y}`}.</p>
+      <ul class="calendario" aria-hidden="true">${celdas.join('')}</ul>
+      <div class="anio">${flecha(-1, 'Año anterior', '←', y === anios.at(-1))}<span>Año ${y}</span>${flecha(1, 'Año siguiente', '→', y === anios[0])}</div></div>`;
   });
   return `${bloques.join('')}<p class="leyenda">Menos <i></i><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i> Más</p>`;
 }
+// Las flechas muestran el año vecino sin volver a pedir datos.
+document.addEventListener('click', (e) => {
+  const boton = e.target.closest('[data-paso]'); if (!boton) return;
+  const actual = boton.closest('[data-anio-uso]'), panel = actual.parentElement;
+  const otro = panel.querySelector(`[data-anio-uso="${Number(actual.dataset.anioUso) + Number(boton.dataset.paso)}"]`);
+  if (!otro) return;
+  actual.hidden = true; otro.hidden = false;
+  otro.querySelector(`[data-paso="${boton.dataset.paso}"]:not(:disabled), [data-paso]:not(:disabled)`)?.focus();
+});
 const registrarUso = (tipo, doc = null) => (anotarDia(tipo), sb.rpc('registrar_uso', { p_tipo: tipo, p_doc: doc }).then(() => {}, () => {}));
 // Una búsqueda cuenta cuando queda quieta unos segundos: así no se suma cada letra escrita.
 let relojUso, ultimaContada = '';
