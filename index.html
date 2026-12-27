@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
 <style>
 :root{
+  --tope:1728px; /* ancho de una pantalla de 16 pulgadas */
   --petroleo:#174A75; --petroleo-2:#1F5C8E; --celeste:#D3E5F5; --celeste-2:#E7F1FB; --fondo:#F6F9FD;
   --linea:#CBDCEC; --borde:#5A81A8; --negro:#000; --blanco:#fff; --ambar:#F8E9B8; --ambar-borde:#8A6A0A; --verde:#D6ECDD;
   --titulo:'Sora',system-ui,sans-serif; --texto:'DM Sans',system-ui,sans-serif;
@@ -29,7 +30,7 @@ mark{background:var(--celeste);color:var(--negro);padding:1px 2px;border-radius:
 :focus-visible{outline:3px solid var(--petroleo-2);outline-offset:2px}
 .oscuro :focus-visible{outline-color:var(--celeste)}
 .oculto{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.ancho{width:100%;max-width:1200px;margin:0 auto;padding-left:32px;padding-right:32px}
+.ancho{width:100%;max-width:var(--tope);margin:0 auto;padding-left:32px;padding-right:32px}
 
 /* Botones e insignias */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1px solid var(--petroleo);border-radius:8px;background:var(--petroleo);color:var(--blanco);font-weight:700;font-size:15px;text-decoration:none;text-align:center}
@@ -85,7 +86,7 @@ html{scroll-padding-top:var(--alto-barra,77px)}
   /* Los filtros quedan a la vista mientras se recorren los resultados. */
   .lateral{position:sticky;top:var(--alto-barra,77px);max-height:calc(100vh - var(--alto-barra,77px));overflow-y:auto;scrollbar-width:thin;margin:-16px -4px 0;padding:16px 4px}
   /* La columna llega hasta el borde de la pantalla: la rueda la mueve en toda la parte izquierda. */
-  .lateral{--margen:calc(max(0px,(100vw - 1200px) / 2) + 32px);margin-left:calc(-1 * var(--margen));padding-left:var(--margen)}
+  .lateral{--margen:calc(max(0px,(100vw - var(--tope)) / 2) + 32px);margin-left:calc(-1 * var(--margen));padding-left:var(--margen)}
   .lateral>*{flex:none}
   .menu a:hover::after,.menu a:focus-visible::after{content:attr(data-nombre);position:absolute;top:calc(100% - 8px);left:50%;transform:translateX(-50%);z-index:20;white-space:nowrap;padding:6px 10px;border-radius:6px;background:var(--negro);color:var(--blanco);font-size:13px;font-weight:500}
 }
@@ -330,7 +331,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .hay b{display:block;font-family:var(--titulo);font-size:22px;font-weight:600;color:var(--petroleo)}
 .hay span{font-size:13.5px}
 .falta{margin-top:12px}
-.pagina{max-width:900px}
+.pagina{max-width:1200px}
 .pagina>.opciones{margin:20px 0}
 .pagina>.lista,.pagina>.vacio{margin-top:20px}
 .minota{margin:8px 0;padding:10px 12px;background:var(--celeste-2);border-radius:6px;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -540,9 +541,9 @@ body.cine .lectura-barra{position:sticky;top:0;z-index:5;background:var(--blanco
 .hoja .texto p{margin:0 0 1.5em}
 @media print{.apariencia{display:none!important}html{filter:none!important}}
 /* Flecha propia, para que no quede pegada al borde. */
-.apariencia select,select.ancho-texto{-webkit-appearance:none;appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230B3D47' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
+.apariencia select,select.ancho-texto,.desde-hasta select{-webkit-appearance:none;appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230B3D47' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
 /* Los controles de pantalla van en una sola línea; el correo cede el espacio. */
-.barra .ancho{max-width:1360px}
+.barra .ancho{max-width:var(--tope)}
 .barra .apariencia{flex:none;flex-wrap:nowrap}
 @media(max-width:1359px){.barra .correo{display:none}}
 .recorrido .saltar{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--linea);font-size:14px}
@@ -558,6 +559,34 @@ body.cine .lectura-barra{position:sticky;top:0;z-index:5;background:var(--blanco
 .mover:hover:not(:disabled){background:var(--celeste-2)}
 .mover:disabled{opacity:.4;cursor:default}
 .mover[hidden]{display:none}
+.cabeza-filtros{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cabeza-filtros p{font-size:13px}
+@media(min-width:921px){
+  .caja-filtros{border:2px solid var(--petroleo);border-radius:8px;background:var(--celeste-2)}
+  .cabeza-filtros{background:var(--petroleo);color:var(--blanco);padding:10px 14px;min-height:56px}
+  .lateral .cabeza-filtros h2{margin:0;font-size:18px}
+  .cabeza-filtros .limpiar{color:var(--blanco);flex:none}
+  .caja-filtros .filtros{padding:14px 12px}
+  .encabezado{min-height:60px;border-bottom:2px solid var(--petroleo);padding-bottom:8px}
+  .lateral{padding-bottom:16px}
+}
+@media(max-width:920px){.cabeza-filtros>div{display:none}}
+@media(min-width:1100px){.cuerpo{grid-template-columns:316px minmax(0,1fr)}}
+.fuentes-elegir .insignia{font-size:11px;padding:1px 6px}
+.desde-hasta{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin-top:8px;font-size:14px}
+.desde-hasta select{min-height:40px}
+.titulo-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-bottom:18px}
+.consulta .titulo-aviso h1{margin:0}
+.titulo-aviso .falta-anio{margin:0}
+.piepagina{display:block;background:var(--petroleo);color:var(--blanco);padding:32px 0 24px}
+.piepagina .ancho{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px;font-size:14px;line-height:1.55}
+.piepagina h2{font-size:15px;margin-bottom:8px}
+.piepagina p+p{margin-top:6px}
+.piepagina .enlace{color:var(--blanco)}
+.piepagina :focus-visible{outline-color:var(--celeste)}
+.piepagina .firma{grid-column:1/-1;border-top:1px solid #4D7BA6;padding-top:14px;font-size:13px}
+body:has(.aviso-datos) .piepagina{padding-bottom:104px}
+@media(max-width:720px){.piepagina .ancho{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -829,7 +858,11 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document
 function pintar(activa, cuerpo) {
   const menu = $('.menu'), linea = $('.marca-menu');
   if (menu && linea) { const m = menu.getBoundingClientRect(), l = linea.getBoundingClientRect(); lineaMenu = [l.left - m.left + menu.scrollLeft, l.width]; }
-  app.innerHTML = barra(activa) + `<main>${cuerpo}</main><footer class="ancho piepagina"><button type="button" class="enlace" id="verrecorrido">Ver el recorrido</button><a class="enlace" href="#/ayuda">Ayuda escrita</a></footer>` + avisoDatosHTML();
+  app.innerHTML = barra(activa) + `<main>${cuerpo}</main><footer class="piepagina"><div class="ancho">
+    <div><h2>Qué hay aquí</h2><p id="cob">${coberturaPie()}</p></div>
+    <div><h2>Antes de usar un dictamen</h2><p>Abre el original en su sitio oficial y revisa que siga vigente.</p></div>
+    <div><h2>Ayuda</h2><p><button type="button" class="enlace" id="verrecorrido">Ver el recorrido</button></p><p><a class="enlace" href="#/ayuda">Ayuda escrita</a></p><p><a class="enlace" href="/privacidad">Privacidad</a></p></div>
+    <p class="firma">Departamento de Educación, Municipalidad de Galvarino</p></div></footer>` + avisoDatosHTML();
   $('#verrecorrido').onclick = () => { const v = seccion(); if (v === '#/buscar' && location.hash !== v) location.hash = v; setTimeout(() => recorrido(v), 50); };
   medirBarra();
   moverLinea();
@@ -884,18 +917,30 @@ function anios() {
   }
   return aniosDe(coberturaGuardada()).map((anio) => ({ anio, n: null }));
 }
+// Años como opciones que se eligen a propósito: antes un clic en una barra filtraba sin querer.
 function selectorAnios() {
-  const lista = anios(), max = Math.max(...lista.map((x) => x.n || 0), 1);
-  const { anios: marcadosA, modo, ancla } = state.sel;
-  const todos = !marcadosA.length;
-  const texto = todos ? `${lista[0].anio} a ${lista.at(-1).anio}` : marcadosA.length > 2 && marcadosA.at(-1) - marcadosA[0] === marcadosA.length - 1 ? `${marcadosA[0]} a ${marcadosA.at(-1)}` : marcadosA.join(', ');
-  const modos = [['sueltos', 'Años sueltos'], ['tramo', 'Un tramo']].map(([v, t]) => `<button type="button" data-modo="${v}" aria-pressed="${modo === v}">${t}</button>`).join('');
-  return `<div class="segmento modo" role="group" aria-label="Forma de elegir años">${modos}</div>
-    <div class="columnas" role="group" aria-label="Años incluidos">${lista.map((x) => `<button type="button" data-anio="${x.anio}" aria-pressed="${todos || marcadosA.includes(x.anio)}" aria-label="${x.anio}${x.n != null ? `, ${num(x.n)} dictámenes` : ''}" title="${x.anio}${x.n != null ? `: ${num(x.n)}` : ''}"><i style="height:${x.n != null ? Math.round((x.n / max) * 80) : 60}px"></i><span aria-hidden="true">${String(x.anio).slice(2)}</span></button>`).join('')}</div>
-    <div class="tramo"><b>${texto}</b></div>
-    <p class="pista">${modo === 'sueltos' ? 'Marca los años que quieras.' : ancla != null ? 'Elige el año final del tramo.' : 'Elige el año inicial y luego el final.'}</p>
-    <div class="atajos"><button type="button" class="opcion" data-ultimos="1">Este año</button><button type="button" class="opcion" data-ultimos="3">Últimos 3</button><button type="button" class="opcion" data-ultimos="0">Todos</button></div>`;
+  const lista = anios(), todos = lista.map((x) => x.anio), primero = todos[0], ultimo = todos.at(-1), tres = todos.slice(-3);
+  const marcadosA = state.sel.anios, igual = (l) => marcadosA.join() === l.join();
+  const actual = state.sel.modo === 'rango' ? 'rango' : !marcadosA.length ? 'todos' : igual([ultimo]) ? 'uno' : igual(tres) ? 'tres' : 'rango';
+  const opciones = [['todos', `Todos los años (${primero} a ${ultimo})`], ['uno', `Solo ${ultimo}`], ['tres', `${tres[0]} a ${ultimo}`], ['rango', 'Elegir desde y hasta']];
+  const lista_ = (id, texto, valor) => `<label for="${id}">${texto}</label><select class="campo" id="${id}" data-tramo>${lista.map((x) => `<option value="${x.anio}" ${x.anio === valor ? 'selected' : ''}>${x.anio}${x.n != null ? ` (${num(x.n)})` : ''}</option>`).join('')}</select>`;
+  return `<ul class="fuentes-elegir" role="radiogroup" aria-label="Años">${opciones.map(([k, t]) => `<li><label><input type="radio" name="periodo" value="${k}" ${actual === k ? 'checked' : ''}><span>${t}</span></label></li>`).join('')}</ul>
+    ${actual === 'rango' ? `<div class="desde-hasta">${lista_('desde', 'Desde', marcadosA[0] ?? primero)}${lista_('hasta', 'Hasta', marcadosA.at(-1) ?? ultimo)}</div>` : ''}`;
 }
+document.addEventListener('change', (e) => {
+  const t = e.target, f = state.sel, todos = anios().map((x) => x.anio);
+  if (t.name === 'periodo') {
+    f.modo = t.value === 'rango' ? 'rango' : '';
+    if (t.value === 'rango') return refrescarFiltros('#desde');
+    f.anios = t.value === 'uno' ? todos.slice(-1) : t.value === 'tres' ? todos.slice(-3) : [];
+    cambiarFiltro(`input[name=periodo][value=${t.value}]`);
+  } else if (t.matches?.('[data-tramo]')) {
+    const [a, z] = [Number($('#desde').value), Number($('#hasta').value)].sort((x, y) => x - y);
+    f.modo = 'rango';
+    f.anios = a === todos[0] && z === todos.at(-1) ? [] : todos.filter((x) => x >= a && x <= z);
+    cambiarFiltro(`#${t.id}`);
+  }
+});
 const cuantos = () => { const f = state.sel; return [f.anios, f.meses, f.tipos, f.materias, f.mios].reduce((n, l) => n + (l.length ? 1 : 0), 0) + (f.frase ? 1 : 0) + (f.sin ? 1 : 0); };
 const opcion = (grupo, valor, texto, etiqueta) => `<button type="button" class="opcion" data-grupo="${grupo}" data-valor="${esc(valor)}" aria-pressed="${state.sel[grupo].includes(grupo === 'meses' ? Number(valor) : valor)}"${etiqueta ? ` aria-label="${etiqueta}"` : ''}>${texto}</button>`;
 // Materias que más usa un departamento de educación, fijadas arriba de la lista.
@@ -921,7 +966,7 @@ function filtrosHTML() {
   const f = state.sel;
   return `${fuentesHTML()}<div class="grupo"><h2>Mis guardados</h2><div class="opciones">${MIOS.map(([k, t]) => opcion('mios', k, t)).join('')}</div></div>
     <div class="grupo"><h2>Educación</h2>${lista('edu', 'Materias de educación')}${educacionHTML()}</ul><button type="button" class="mover" data-mover="edu" data-paso="1" hidden>▼ Ver más materias</button></div>
-    <div class="grupo"><h2>Años</h2><div class="anios" id="anios">${selectorAnios()}</div></div>
+    <div class="grupo"><h2>Años del dictamen</h2><div id="anios">${selectorAnios()}</div></div>
     <details class="mas-filtros" ${state.masFiltros ? 'open' : ''}><summary>Más filtros</summary>
     <div class="grupo"><h2><label for="fm">Otras materias</label></h2><input class="campo" id="fm" value="${esc(state.filtroMateria)}" placeholder="Buscar materia" autocomplete="off">${lista('ml', 'Otras materias')}${materiasHTML()}</ul><button type="button" class="mover" data-mover="ml" data-paso="1" hidden>▼ Ver más materias</button></div>
     <div class="grupo"><h2>Meses</h2><div class="opciones meses">${MESES.map((m, i) => opcion('meses', i + 1, m.slice(0, 3), m)).join('')}</div></div>
@@ -963,8 +1008,9 @@ new MutationObserver(() => requestAnimationFrame(flechas)).observe(document.getE
 function panelHTML() {
   const n = cuantos();
   return `<button type="button" class="btn sec abrir-filtros" id="af" aria-expanded="${state.abiertos}">Filtros${n ? ` (${n})` : ''}</button>
-    <button type="button" class="enlace limpiar" id="lf" ${n ? '' : 'style="visibility:hidden"'}>Quitar todos los filtros</button>
-    <div class="filtros ${state.abiertos ? 'abiertos' : ''}">${filtrosHTML()}</div>`;
+    <div class="caja-filtros"><div class="cabeza-filtros"><div><h2>Filtros</h2><p>Acotan los resultados de la derecha</p></div>
+    <button type="button" class="enlace limpiar" id="lf" ${n ? '' : 'style="display:none"'}>Quitar todos</button></div>
+    <div class="filtros ${state.abiertos ? 'abiertos' : ''}">${filtrosHTML()}</div></div>`;
 }
 function marcadosHTML() {
   const n = state.marks.length;
@@ -988,7 +1034,7 @@ function activosHTML() {
   const x = (campo, valor, texto) => `<button type="button" data-fuera="${campo}" data-valor="${esc(valor)}" aria-label="Quitar filtro ${esc(texto)}">${esc(texto)}${icono(I.cerrar, 14)}</button>`;
   const lista = [
     ...f.materias.map((v) => x('materias', v, entidades(v))),
-    ...f.anios.map((v) => x('anios', v, `Año ${v}`)),
+    ...(f.anios.length > 1 && f.anios.at(-1) - f.anios[0] === f.anios.length - 1 ? [x('anios', 'tramo', `Años ${f.anios[0]} a ${f.anios.at(-1)}`)] : f.anios.map((v) => x('anios', v, `Año ${v}`))),
     ...f.meses.map((v) => x('meses', v, MESES[v - 1])),
     ...f.tipos.map((v) => x('tipos', v, `Tipo ${v || 'sin letra'}`)),
     ...f.mios.map((v) => x('mios', v, MIOS.find(([k]) => k === v)?.[1] || v)),
@@ -1002,6 +1048,16 @@ const desdeAnio = () => state.resumen?.mas_antiguo?.slice(0, 4) || String(cobert
 const INFORMADOS = { 2012: 6062, 2013: 6717, 2014: 7194 };
 const incompletos = () => (state.resumen?.por_anio || []).filter((x) => INFORMADOS[x.anio] && x.n < INFORMADOS[x.anio] * 0.99);
 const avisoIncompleto = () => incompletos().map((x) => `${x.anio} está incompleto: hay ${num(x.n)} de ${num(INFORMADOS[x.anio])} dictámenes.`).join(' ');
+const coberturaPie = () => `Dictámenes de la Contraloría desde ${desdeAnio()} y de la Dirección del Trabajo desde 2015.${state.resumen?.ultima_descarga ? ` Actualizado al ${fcorta(state.resumen.ultima_descarga)}.` : ''}`;
+const avisoAnioHTML = () => (incompletos().length ? `<strong class="falta-anio">${avisoIncompleto()}</strong>` : '');
+// El buscador va mostrando ejemplos mientras está vacío y sin usar.
+const EJEMPLOS_CAJA = ['feriado legal docente', 'descuento de remuneraciones por atrasos', 'prórroga de contrata en enero y febrero', 'bonificación por retiro voluntario', 'fuero maternal en contrato a plazo fijo'];
+let ejemplo = 0;
+setInterval(() => {
+  const q = $('#q');
+  if (!q || q.value || document.activeElement === q || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  q.placeholder = `Ejemplo: ${EJEMPLOS_CAJA[++ejemplo % EJEMPLOS_CAJA.length]}`;
+}, 3500);
 const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde ${desdeAnio()}${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.${incompletos().length ? `<strong class="falta-anio">${avisoIncompleto()}</strong>` : ''}`;
 // Dirección del Trabajo vive en Cloudflare. Sin dirección configurada, no aparece.
 const DT_URL = 'https://buscador-dt.daem-galvarino.workers.dev';
@@ -1269,12 +1325,10 @@ let relojBusqueda;
 function viewBuscar() {
   document.title = 'Buscar, Buscador jurídico DAEM Galvarino';
   const orden = (v, t) => `<button type="button" data-orden="${v}" aria-pressed="${state.orden === v}">${t}</button>`;
-  pintar('b', `<div class="consulta oscuro"><div class="ancho"><h1>¿Qué necesitas resolver?</h1>
+  pintar('b', `<div class="consulta oscuro"><div class="ancho"><div class="titulo-aviso"><h1>¿Qué necesitas resolver?</h1><span id="aviso-anio">${avisoAnioHTML()}</span></div>
     <div id="zonabusqueda">
-    <form class="buscador" id="sf" role="search">${icono(I.lupa, 22)}<label for="q" class="oculto">Consulta</label><input id="q" value="${esc(state.q)}" placeholder="Ej.: descuento de remuneraciones por atrasos" autocomplete="off" enterkeyhint="search"><button class="btn" type="submit">Buscar</button></form>
-    <div class="sugerencias" id="sug" aria-label="Sugerencias mientras escribes" hidden></div></div>
-    <p class="ayuda">Escribe pocas palabras, por ejemplo: feriado legal docente. Después presiona Buscar.</p>
-    <p class="cobertura" id="cob">${coberturaTexto()}</p></div></div>
+    <form class="buscador" id="sf" role="search">${icono(I.lupa, 22)}<label for="q" class="oculto">Consulta</label><input id="q" value="${esc(state.q)}" placeholder="Ejemplo: feriado legal docente" autocomplete="off" enterkeyhint="search"><button class="btn" type="submit">Buscar</button></form>
+    <div class="sugerencias" id="sug" aria-label="Sugerencias mientras escribes" hidden></div></div></div></div>
     <div class="ancho cuerpo"><aside class="lateral" aria-label="Filtros">
       <div id="marcados">${marcadosHTML()}</div>
       <div id="panel" style="display:contents">${panelHTML()}</div>
@@ -1346,19 +1400,6 @@ function enlazarFiltros() {
       f[d.grupo] = f[d.grupo].includes(v) ? f[d.grupo].filter((x) => x !== v) : [...f[d.grupo], v];
       return cambiarFiltro(`[data-grupo="${d.grupo}"][data-valor="${CSS.escape(d.valor)}"]`);
     }
-    if (d.modo) { f.modo = d.modo; f.ancla = null; return refrescarFiltros(`[data-modo="${d.modo}"]`); }
-    const lista = anios().map((x) => x.anio);
-    if (d.ultimos != null) {
-      f.anios = Number(d.ultimos) ? lista.slice(-Number(d.ultimos)) : []; f.ancla = null;
-      return cambiarFiltro(`[data-ultimos="${d.ultimos}"]`);
-    }
-    if (d.anio) {
-      const y = Number(d.anio);
-      if (f.modo === 'sueltos') f.anios = f.anios.includes(y) ? f.anios.filter((x) => x !== y) : [...f.anios, y].sort();
-      else if (f.ancla == null) { f.ancla = y; f.anios = [y]; }
-      else { const [a, z] = [Math.min(f.ancla, y), Math.max(f.ancla, y)]; f.anios = lista.filter((x) => x >= a && x <= z); f.ancla = null; }
-      return cambiarFiltro(`[data-anio="${y}"]`);
-    }
   };
   const fm = $('#fm', p); if (fm) fm.oninput = () => { state.filtroMateria = fm.value; $('#ml', p).innerHTML = materiasHTML(); };
   $$('[data-palabra]', p).forEach((i) => {
@@ -1367,7 +1408,7 @@ function enlazarFiltros() {
       // Solo se ajusta el contador: redibujar aquí hacía perder el foco y el clic siguiente.
       const n = cuantos(), af = $('#af', p), lf = $('#lf', p);
       if (af) af.textContent = `Filtros${n ? ` (${n})` : ''}`;
-      if (lf) lf.style.visibility = n ? '' : 'hidden';
+      if (lf) lf.style.display = n ? '' : 'none';
     };
     i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); };
   });
@@ -1382,7 +1423,8 @@ async function cargarResumen() {
   const caja = $('#anios'); if (caja) caja.innerHTML = selectorAnios();
   const ml = $('#ml'); if (ml) ml.innerHTML = materiasHTML();
   const edu = $('#edu'); if (edu) edu.innerHTML = educacionHTML();
-  const cob = $('#cob'); if (cob) cob.innerHTML = coberturaTexto();
+  const cob = $('#cob'); if (cob) cob.innerHTML = coberturaPie();
+  const aa = $('#aviso-anio'); if (aa) aa.innerHTML = avisoAnioHTML();
 }
 function refrescarResultados() {
   const l = $('#lst'); if (!l) return;
@@ -1405,7 +1447,8 @@ function enlazarLista() {
   $$('[data-fuera]', l).forEach((b) => (b.onclick = () => {
     const f = state.sel, c = b.dataset.fuera;
     if (c === 'frase' || c === 'sin') f[c] = '';
-    else f[c] = f[c].filter((v) => String(v) !== b.dataset.valor);
+    else f[c] = b.dataset.valor === 'tramo' ? [] : f[c].filter((v) => String(v) !== b.dataset.valor);
+    if (c === 'anios' && !f.anios.length) f.modo = '';
     cambiarFiltro();
   }));
   $$('[data-materia-vista]', l).forEach((b) => (b.onclick = () => {
