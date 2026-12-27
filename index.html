@@ -601,6 +601,21 @@ body:has(.aviso-datos) .piepagina{padding-bottom:104px}
 .cabeza-filtros{position:sticky;top:0;z-index:2}
 @media(max-width:920px){.buscador-barra{display:none}.cabeza-filtros{position:static}}
 @media print{.buscador-barra{display:none}}
+.encabezado.sin-resultados .controles{display:none}
+/* 2. El texto del dictamen parte más arriba. */
+.cabecera .ancho{padding-top:12px;padding-bottom:14px}
+.cabecera .volver{margin-bottom:8px}
+.cabecera h1{font-size:28px;margin:6px 0 0}
+.cabecera .cuando{font-size:15px}
+.cabecera .materias{font-size:14px;margin-top:2px}
+.cabecera .fila.acciones{margin-top:10px}
+/* 3. Letra y enlaces que se puedan leer y tocar. */
+.materias-lista small{font-size:14px}
+.fuentes-elegir .sitio{font-size:14px;padding:8px 4px}
+.fuentes-elegir .insignia{font-size:13px;padding:2px 8px}
+.piepagina .enlace{display:inline-flex;align-items:center;min-height:32px}
+.piepagina p+p{margin-top:2px}
+@media print{.piepagina{display:none!important}}
 </style>
 </head>
 <body>
@@ -626,7 +641,7 @@ const SITIOS = { cgr: 'https://www.contraloria.cl/web/cgr/buscar-jurisprudencia'
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const TIPOS = [['E', 'E'], ['D', 'D'], ['OF', 'OF'], ['', 'Sin letra'], ['IN', 'IN']];
 const CANTIDADES = [5, 10, 25, 50, 100];
-const MIOS = [['seguidos', 'Que sigo'], ['notas', 'Con mi nota'], ['marcados', 'Marcados']];
+const MIOS = [['seguidos', 'Guardados'], ['notas', 'Con mi nota'], ['marcados', 'Marcados']];
 const EJEMPLOS = ['prórroga de contrata docente en enero y febrero', 'feriado legal de asistentes de la educación', 'bonificación por retiro voluntario', 'fuero maternal en contratos a plazo fijo'];
 
 const LOGO_GOOGLE = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6C44.4 38.04 46.98 31.89 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.5 14.5 0 0 1 9.76 24c0-1.59.28-3.14.76-4.59l-7.98-6.19A23.94 23.94 0 0 0 0 24c0 3.86.92 7.5 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
@@ -1249,7 +1264,8 @@ function paginasHTML() {
   const flecha = (ir, nombre, giro, activa) => `<button type="button" class="btn sec chico" data-ir="${ir}" aria-label="${nombre}" title="${nombre}" ${activa && !state.cargando ? '' : 'disabled'}><span style="display:flex;transform:rotate(${giro}deg)">${icono(I.atras, 18)}</span></button>`;
   return `<nav class="paginas" aria-label="Páginas de resultados">${flecha(Math.max(0, state.desplaz - state.cantidad), 'Página anterior', 0, state.desplaz > 0)}<span>${state.cargando ? 'Cargando' : `${num(desde)} a ${num(hasta)} de ${num(total)}`}</span>${flecha(state.desplaz + state.cantidad, 'Página siguiente', 180, hasta < total)}</nav>`;
 }
-const titulo = () => (state.buscado && !state.error && !(state.cargando && !state.res.length) ? `${num(state.total)} resultado${Number(state.total) === 1 ? '' : 's'}` : 'Resultados');
+const titulo = () => (state.buscado && !state.error && !(state.cargando && !state.res.length) ? `${num(state.total)} resultado${Number(state.total) === 1 ? '' : 's'}` : sinBuscar() ? 'Para empezar' : 'Resultados');
+const sinBuscar = () => !state.buscado && !state.cargando && !state.error;
 
 const botonEjemplo = (e) => `<button type="button" data-ejemplo="${esc(e)}">${icono(I.lupa, 16)}${esc(e)}</button>`;
 // Las materias de los dictámenes que la persona abrió, sin repetir.
@@ -1368,7 +1384,7 @@ function viewBuscar() {
       <div id="marcados">${marcadosHTML()}</div>
       <div id="panel" style="display:contents">${panelHTML()}</div>
     </aside>
-    <section class="resultados" aria-labelledby="cnt"><div class="encabezado"><h2 id="cnt" aria-live="polite">${titulo()}</h2><div class="controles"><div class="cantidad"><span id="cm">Mostrar</span><div class="segmento" role="group" aria-labelledby="cm">${CANTIDADES.map((n) => `<button type="button" data-cantidad="${n}" aria-pressed="${state.cantidad === n}">${n}</button>`).join('')}</div></div><div class="segmento" role="group" aria-label="Ordenar">${orden('relevancia', 'Relevancia')}${orden('fecha', 'Más recientes')}</div></div></div>
+    <section class="resultados" aria-labelledby="cnt"><div class="encabezado ${sinBuscar() ? 'sin-resultados' : ''}"><h2 id="cnt" aria-live="polite">${titulo()}</h2><div class="controles"><div class="cantidad"><span id="cm">Mostrar</span><div class="segmento" role="group" aria-labelledby="cm">${CANTIDADES.map((n) => `<button type="button" data-cantidad="${n}" aria-pressed="${state.cantidad === n}">${n}</button>`).join('')}</div></div><div class="segmento" role="group" aria-label="Ordenar">${orden('relevancia', 'Relevancia')}${orden('fecha', 'Más recientes')}</div></div></div>
     <div id="lst">${resultadosHTML()}</div></section></div>`);
 
   $('#q').onfocus = (e) => { cargarTodasMaterias(); if (e.target.value) sugerir(e.target.value); };
@@ -1464,6 +1480,7 @@ async function cargarResumen() {
 function refrescarResultados() {
   const l = $('#lst'); if (!l) return;
   $('#cnt').textContent = titulo();
+  $('.encabezado').classList.toggle('sin-resultados', sinBuscar());
   l.innerHTML = resultadosHTML(); enlazarLista();
   $$('input[name=fuente]').forEach((x) => (x.checked = x.value === (state.fuente || 'todas')));
 }
@@ -1599,6 +1616,19 @@ function marcarBuscado() {
   $('#sin-marca').onclick = () => { CSS.highlights.delete('buscado'); CSS.highlights.delete('actual'); $('.resaltado').remove(); };
 }
 
+// Word abre este archivo tal cual: es una página con la extensión .doc.
+function guardarWord(d) {
+  const copia = $('.hoja .texto').cloneNode(true);
+  $$('[hidden]', copia).forEach((x) => x.removeAttribute('hidden'));
+  copia.removeAttribute('style');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Dictamen ${esc(d.numero)}</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:12pt;line-height:1.5}h1{font-size:18pt}h3{font-size:13pt}</style></head><body><h1>Dictamen ${esc(d.numero)}</h1><p>${esc(flarga(d.fecha))}</p><p><i>${esc(entidades(d.descriptores || ''))}</i></p>${copia.innerHTML}<p>Fuente: Contraloría General de la República. ${url(d.url_original)}</p></body></html>`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
+  a.download = `Dictamen ${d.numero.replace(/[^\wÑñ-]+/g, ' ').trim()}.doc`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 async function viewDoc(id) {
   const mio = turno;
   document.title = 'Dictamen, Buscador jurídico DAEM Galvarino';
@@ -1628,7 +1658,7 @@ async function viewDoc(id) {
   pintar('b', `<div class="cabecera"><div class="ancho">${volver}
       <div class="fila"><span class="insignia fuente">Contraloría General de la República</span>${insigniaEstado(d.estado)}</div>
       <h1>Dictamen ${esc(d.numero)}</h1><p class="cuando">${esc(flarga(d.fecha))}</p>${d.descriptores ? `<p class="materias">${esc(entidades(d.descriptores))}</p>` : ''}
-      <div class="fila acciones"><a class="btn" href="${url(d.url_original)}" target="_blank" rel="noopener">Abrir en la Contraloría${icono(I.fuera, 16)}</a><button class="btn sec" id="ct">Copiar cita</button><button class="btn sec" id="ip">Imprimir o guardar PDF</button><button class="btn sec" id="sg" aria-pressed="${sigo}">${sigo ? 'Dejar de seguir' : 'Seguir'}</button></div></div></div>
+      <div class="fila acciones"><a class="btn" href="${url(d.url_original)}" target="_blank" rel="noopener">Abrir en la Contraloría${icono(I.fuera, 16)}</a><button class="btn sec" id="ct">Copiar cita</button><button type="button" class="btn sec" id="ip">Imprimir o PDF</button><button type="button" class="btn sec" id="iw">Descargar Word</button><button class="btn sec" id="sg" aria-pressed="${sigo}">${sigo ? 'Quitar de guardados' : 'Guardar'}</button></div></div></div>
     <div class="ancho ficha"><article class="hoja"><div class="lectura-barra"><h2>Texto completo</h2><div class="herramientas">
       <button type="button" class="btn chico sec" id="menos" aria-label="Letra más chica" title="Letra más chica">A−</button><button type="button" class="btn chico sec" id="mas" aria-label="Letra más grande" title="Letra más grande">A+</button>
       <button type="button" class="btn chico sec" id="leer" aria-pressed="false">Pantalla completa</button><span class="solo-cine"><select class="ancho-texto" aria-label="Ancho del texto"><option value="angosto">Texto angosto</option><option value="medio">Texto medio</option><option value="completo">Texto a todo el ancho</option></select><button type="button" class="btn chico sec" id="verpartes">Ocultar partes</button></span><span class="solo-cine">${aparienciaHTML()}</span><button type="button" class="btn chico" id="copiartexto" ${texto ? '' : 'disabled'}>Copiar texto</button></div></div>
@@ -1658,6 +1688,7 @@ async function viewDoc(id) {
   const partes = $('.hoja .partes');
   if (partes) { $('.ficha').prepend(partes); $('.ficha').classList.add('con-partes'); }
   $('#ip').onclick = () => window.print();
+  $('#iw').onclick = () => guardarWord(d);
   const letra = (paso = 0) => {
     const n = Math.min(34, Math.max(15, (Number(localStorage.getItem('tamano')) || 19) + paso));
     if (paso) localStorage.setItem('tamano', n);
@@ -1680,9 +1711,9 @@ async function viewDoc(id) {
     const b = ev.currentTarget; b.disabled = true;
     const { error: er } = sigo ? await conCarga('Guardando', sb.from('seguimientos').delete().eq('documento_id', id)) : await conCarga('Guardando', sb.from('seguimientos').insert({ documento_id: id }));
     b.disabled = false;
-    if (er) return avisar('No se pudo cambiar el seguimiento');
-    sigo = !sigo; b.textContent = sigo ? 'Dejar de seguir' : 'Seguir'; b.setAttribute('aria-pressed', sigo);
-    avisar(sigo ? 'Siguiendo este dictamen' : 'Dejaste de seguir este dictamen');
+    if (er) return avisar('No se pudo guardar el cambio');
+    sigo = !sigo; b.textContent = sigo ? 'Quitar de guardados' : 'Guardar'; b.setAttribute('aria-pressed', sigo);
+    avisar(sigo ? 'Dictamen guardado' : 'Quitado de guardados');
   };
   $('#nt').oninput = (ev) => {
     if (ev.target.value === guardada) localStorage.removeItem(claveBorrador);
@@ -1835,7 +1866,7 @@ const falla = (e) => `<div class="nota" role="alert" style="margin-top:20px">No 
 async function viewMios(filtro = 'todos') {
   const mio = turno;
   document.title = 'Guardados, Buscador jurídico DAEM Galvarino';
-  const cabeza = '<h1>Guardados</h1><p>Dictámenes de la Contraloría que tú sigues, anotaste o marcaste. Las notas se escriben dentro de cada dictamen.</p>';
+  const cabeza = '<h1>Guardados</h1><p>Dictámenes de la Contraloría que tú guardaste, anotaste o marcaste. Las notas se escriben dentro de cada dictamen.</p>';
   pintar('m', `<div class="ancho estado pagina">${cabeza}${cargandoHTML}</div>`);
   const [s, n] = await conCarga('Cargando tus dictámenes', Promise.all([sb.from('seguimientos').select('documento_id'), sb.from('notas').select('documento_id,texto')]));
   if (mio !== turno) return;
@@ -1843,7 +1874,7 @@ async function viewMios(filtro = 'todos') {
   const sigo = new Set(s.data.map((x) => x.documento_id));
   const notas = new Map(n.data.filter((x) => (x.texto || '').trim()).map((x) => [x.documento_id, x.texto]));
   const marcas = new Set(state.marks.map((m) => m.id));
-  const grupos = { todos: ['Todos', new Set([...sigo, ...notas.keys(), ...marcas])], seguidos: ['Que sigo', sigo], notas: ['Con mi nota', new Set(notas.keys())], marcados: ['Marcados', marcas] };
+  const grupos = { todos: ['Todos', new Set([...sigo, ...notas.keys(), ...marcas])], seguidos: ['Guardados', sigo], notas: ['Con mi nota', new Set(notas.keys())], marcados: ['Marcados', marcas] };
   const ids = [...grupos[filtro][1]];
   let docs = [];
   if (ids.length) {
@@ -1852,10 +1883,10 @@ async function viewMios(filtro = 'todos') {
     if (error) return pintar('m', `<div class="ancho estado pagina">${cabeza}${falla(error)}</div>`);
     docs = data;
   }
-  const etiquetas = (d) => `<div class="fila" style="margin-top:6px">${sigo.has(d.id) ? '<span class="insignia">Lo sigo</span>' : ''}${marcas.has(d.id) ? '<span class="insignia">Marcado</span>' : ''}</div>${notas.has(d.id) ? `<p class="minota">${esc(notas.get(d.id))}</p>` : ''}`;
+  const etiquetas = (d) => `<div class="fila" style="margin-top:6px">${sigo.has(d.id) ? '<span class="insignia">Guardado</span>' : ''}${marcas.has(d.id) ? '<span class="insignia">Marcado</span>' : ''}</div>${notas.has(d.id) ? `<p class="minota">${esc(notas.get(d.id))}</p>` : ''}`;
   pintar('m', `<div class="ancho estado pagina">${cabeza}
     <div class="opciones" role="group" aria-label="Qué mostrar">${Object.entries(grupos).map(([k, [t, c]]) => `<button type="button" class="opcion" data-ver="${k}" aria-pressed="${k === filtro}">${t} (${c.size})</button>`).join('')}</div>
-    ${docs.length ? `<ol class="lista">${docs.map((d) => tarjeta(d, etiquetas(d))).join('')}</ol>` : '<div class="vacio"><h3>Todavía no hay nada aquí</h3><p>Abre un dictamen y escribe una nota o presiona Seguir. También puedes marcarlo desde los resultados.</p></div>'}
+    ${docs.length ? `<ol class="lista">${docs.map((d) => tarjeta(d, etiquetas(d))).join('')}</ol>` : '<div class="vacio"><h3>Todavía no hay nada aquí</h3><p>Abre un dictamen y escribe una nota o presiona Guardar. También puedes marcarlo desde los resultados.</p></div>'}
     </div>`);
   $$('[data-ver]').forEach((b) => (b.onclick = () => { turno++; viewMios(b.dataset.ver); }));
 }
@@ -1899,7 +1930,7 @@ function viewAyuda() {
   pintar('a', `<div class="ancho estado pagina ayuda-texto"><h1>Ayuda</h1>
     <h2>Cómo buscar</h2><ul><li>Escribe el problema con tus palabras. Todas deben aparecer en el dictamen.</li><li>Usa comillas para una frase exacta, por ejemplo "feriado legal".</li><li>Pon un guion delante de una palabra para excluirla.</li><li>Combina la búsqueda con los filtros de materia y año. En "Más filtros" hay otros.</li><li>El número de cada dictamen, por ejemplo D536N26, sirve para citarlo. Los dos últimos dígitos son el año.</li></ul>
     <h2>Qué es la coincidencia</h2><p>Indica qué tanto se parece el dictamen a lo que escribiste, comparado solo por las palabras. Se compara con el mejor resultado de la misma búsqueda: alta desde 70 % de ese resultado, media desde 40 % y baja bajo eso. También se buscan palabras equivalentes, como profesor y docente. No dice si el dictamen resuelve tu caso ni si sigue vigente.</p>
-    <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Seguir. Todo queda en Guardados. Todo queda en tu cuenta: lo encuentras desde cualquier computador.</p>
+    <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Guardar. Todo queda en Guardados. Todo queda en tu cuenta: lo encuentras desde cualquier computador.</p>
     <h2>Qué contiene</h2><p>Todos los dictámenes generales y municipales de la Contraloría General de la República desde ${desdeAnio()}, de cualquier tema y no solo de educación. ${avisoIncompleto()} ${LEY_CHILE ? 'Además puedes consultar normas en Ley Chile, de la BCN: se piden en el momento y no se guardan.' : ''} Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
 }
 
@@ -1920,12 +1951,12 @@ const PASOS = (v) => ({
     ['#sf', 'Buscar', 'Escribe el problema con tus palabras y presiona Buscar. Por ejemplo: feriado legal docente.'],
     ['.lateral', 'Filtros', 'Acota por materia, por año o por tus propios dictámenes.'],
     ['#ejemplo-recorrido', 'Ejemplo de resultado', 'Así se ve un dictamen encontrado. Este es inventado: sirve solo para mostrarte.', 1],
-    ['#ejemplo-recorrido', 'Seguir un dictamen', 'Con Seguir lo dejas en Guardados. El ejemplo quedó marcado como Lo sigo.', 2],
+    ['#ejemplo-recorrido', 'Guardar un dictamen', 'Con Guardar lo dejas en Guardados. El ejemplo quedó marcado como Guardado.', 2],
     ['#ejemplo-recorrido', 'Escribir una nota', 'Dentro de un dictamen puedes dejar una nota que solo ves tú.', 3],
     ['', 'Antes de usar un dictamen', 'Abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior. La coincidencia solo compara palabras.', 3],
   ],
   '#/mios': [
-    ['.pagina .opciones', 'Guardados', 'Elige qué ver: los que sigues, los que marcas o los que tienen nota.'],
+    ['.pagina .opciones', 'Guardados', 'Elige qué ver: los que guardas, los que marcas o los que tienen nota.'],
     ['.pagina .lista, .pagina .vacio', 'Tu lista', 'Aquí quedan guardados en tu cuenta. Los encuentras desde cualquier computador.'],
   ],
   '#/novedades': [
@@ -1985,9 +2016,9 @@ function recorrido(vista = seccion()) {
       caso.id = 'ejemplo-recorrido';
       lista.before(caso);
     }
-    caso.innerHTML = `<p><span class="insignia aviso">Ejemplo</span> ${etapa > 1 ? '<span class="insignia">Lo sigo</span>' : ''}</p>
+    caso.innerHTML = `<p><span class="insignia aviso">Ejemplo</span> ${etapa > 1 ? '<span class="insignia">Guardado</span>' : ''}</p>
       <h3>Feriado legal de un docente a contrata</h3><p>Dictamen inventado para mostrar cómo se usa el buscador.</p>
-      <span class="btn chico ${etapa > 1 ? '' : 'sec'}">${etapa > 1 ? 'Siguiendo' : 'Seguir'}</span>
+      <span class="btn chico ${etapa > 1 ? '' : 'sec'}">${etapa > 1 ? 'Guardado' : 'Guardar'}</span>
       ${etapa > 2 ? '<p class="minota">Mi nota: revisar antes de responder a la escuela.</p>' : ''}`;
   };
   const quitar = () => { $('#ejemplo-recorrido')?.remove(); const q = $('#q'); if (conEjemplo && q) q.value = state.q; };
