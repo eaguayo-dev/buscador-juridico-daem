@@ -563,13 +563,14 @@ body.cine .lectura-barra{position:sticky;top:0;z-index:5;background:var(--blanco
 .cabeza-filtros p{font-size:13px}
 @media(min-width:921px){
   .caja-filtros{border:2px solid var(--petroleo);border-radius:8px;background:var(--celeste-2)}
-  .cabeza-filtros{background:var(--petroleo);color:var(--blanco);padding:10px 14px;min-height:56px;box-shadow:0 -16px 0 var(--fondo)}
+  .cabeza-filtros{background:var(--petroleo);color:var(--blanco);padding:10px 14px;min-height:56px}
   .lateral .cabeza-filtros h2{margin:0;font-size:18px}
   .cabeza-filtros .limpiar{color:var(--blanco);flex:none}
   .caja-filtros .filtros{padding:14px 12px}
   .encabezado{position:sticky;top:var(--alto-barra,77px);z-index:3;background:var(--fondo);margin-top:-16px;padding:16px 0 8px;min-height:86px;border-bottom:2px solid var(--petroleo)}
   .caja-filtros .cabeza-filtros{min-height:62px}
-  .lateral{padding-bottom:16px}
+  /* Sin relleno arriba: si queda, por esa franja asoma lo que pasa por debajo. */
+  .lateral{top:calc(var(--alto-barra,77px) + 16px);max-height:calc(100vh - var(--alto-barra,77px) - 16px);margin-top:0;padding-top:0;padding-bottom:16px}
 }
 @media(max-width:920px){.cabeza-filtros>div{display:none}}
 @media(min-width:1100px){.cuerpo{grid-template-columns:316px minmax(0,1fr)}}
