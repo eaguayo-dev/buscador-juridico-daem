@@ -467,6 +467,17 @@ async function copiar(texto, listo) {
   }
 }
 
+// Suma un uso, sin persona y sin lo escrito. Si falla, no molesta a quien busca.
+const registrarUso = (tipo, doc = null) => sb.rpc('registrar_uso', { p_tipo: tipo, p_doc: doc }).then(() => {}, () => {});
+// Una búsqueda cuenta cuando queda quieta unos segundos: así no se suma cada letra escrita.
+let relojUso, ultimaContada = '';
+function contarBusqueda() {
+  const q = state.q;
+  clearTimeout(relojUso);
+  if (!q || q === ultimaContada) return;
+  relojUso = setTimeout(() => { if (state.q === q) { ultimaContada = q; registrarUso('busqueda'); } }, 4000);
+}
+
 /* ---------- Estado de la interfaz ---------- */
 const leerMarcas = () => { try { return JSON.parse(localStorage.getItem('marcas')) || []; } catch { return []; } };
 const leerCantidad = () => { const n = Number(localStorage.getItem('cantidad')); return CANTIDADES.includes(n) ? n : 25; };
@@ -1036,10 +1047,11 @@ function enlazarLista() {
     cambiarFiltro();
   }));
   $$('[data-materia-vista]', l).forEach((b) => (b.onclick = () => {
+    registrarUso('sugerencia');
     if (!state.sel.materias.includes(b.dataset.materiaVista)) state.sel.materias.push(b.dataset.materiaVista);
     cambiarFiltro();
   }));
-  $$('[data-ejemplo]', l).forEach((b) => (b.onclick = () => { $('#q').value = b.dataset.ejemplo; lanzar(b.dataset.ejemplo); }));
+  $$('[data-ejemplo]', l).forEach((b) => (b.onclick = () => { registrarUso('sugerencia'); $('#q').value = b.dataset.ejemplo; lanzar(b.dataset.ejemplo); }));
   $$('[data-marcar]', l).forEach((b) => (b.onclick = () => {
     const r = state.res.find((x) => String(x.id) === b.dataset.marcar); if (!r) return;
     cambiarMarcas(state.marks.some((m) => m.id === r.id) ? state.marks.filter((m) => m.id !== r.id) : [...state.marks, { id: r.id, numero: r.numero, fecha: r.fecha, url: r.url_original }]);
@@ -1095,6 +1107,7 @@ async function buscar(desplaz = 0) {
     state.total = data[0]?.total ?? (desplaz ? state.total : 0);
     state.res = data;
     state.desplaz = desplaz;
+    contarBusqueda();
   }
   refrescarResultados();
 }
@@ -1134,6 +1147,9 @@ async function viewDoc(id) {
   const borrador = rn.error ? null : localStorage.getItem(claveBorrador);
   const pendiente = borrador !== null && borrador !== guardada;
   recordarVisto({ id, numero: d.numero, fecha: d.fecha, descriptores: d.descriptores });
+  registrarUso('abrir', id);
+  const claveVoto = `voto:${state.session?.user?.id}:${id}`;
+  const voto = localStorage.getItem(claveVoto);
   const texto = legible(d.texto);
   const danado = texto.includes('�');
   const huella = (d.texto_sha256 || '').match(/.{1,8}/g);
@@ -1147,6 +1163,8 @@ async function viewDoc(id) {
       ${danado ? '<div class="nota">En la descarga se perdieron tildes y eñes, que aparecen como un signo de interrogación. Para citar textualmente, usa el original de la Contraloría.</div>' : ''}
       <div class="texto">${esc(texto) || 'La fuente no publica el texto de este dictamen.'}</div></article>
     <aside>
+      <section class="bloque"><h2>¿Te sirvió este dictamen?</h2>
+        <div id="vt" role="status">${voto ? '<p class="pequeno">Gracias, ya respondiste.</p>' : '<div class="fila"><button type="button" class="btn chico sec" data-voto="sirve">Sí me sirvió</button><button type="button" class="btn chico sec" data-voto="no_sirve">No me sirvió</button></div>'}</div></section>
       <section class="bloque"><h2>Mis notas</h2><label for="nt" class="pequeno">Solo tú puedes verlas.</label>
         <textarea class="campo" id="nt" rows="6" ${rn.error ? 'disabled' : ''}>${esc(pendiente ? borrador : guardada)}</textarea>
         <button class="btn" id="gn" ${rn.error ? 'disabled' : ''}>Guardar nota</button>
@@ -1160,6 +1178,11 @@ async function viewDoc(id) {
         <dl class="datos"><dt>Fuente</dt><dd>Contraloría General de la República, Base de Dictámenes</dd><dt>Descargado</dt><dd>${esc(momento(d.descargado_en))}</dd><dt>Largo del texto en la fuente</dt><dd>${num(d.largo_fuente)} caracteres</dd></dl></section>
     </aside><p class="solo-impresion">Fuente: Contraloría General de la República. ${url(d.url_original)}</p></div>`);
 
+  $$('[data-voto]').forEach((b) => (b.onclick = () => {
+    registrarUso(b.dataset.voto, id);
+    localStorage.setItem(claveVoto, b.dataset.voto);
+    $('#vt').innerHTML = '<p class="pequeno">Gracias, quedó anotado sin tu nombre.</p>';
+  }));
   $('#ip').onclick = () => window.print();
   relacionados(id, d.descriptores, mio);
   $('#vh').onclick = async () => {
@@ -1208,6 +1231,18 @@ async function relacionados(id, descriptores, mio) {
 }
 
 /* ---------- Estado del sistema ---------- */
+function usoHTML(u) {
+  if (!u) return '<section class="panel"><h2>Uso en los últimos 30 días</h2><p>No se pudo leer el registro de uso.</p></section>';
+  const t = u.totales || {};
+  const cifra = (n, texto) => `<div><b>${num(n)}</b><span>${texto}</span></div>`;
+  // 500 MB es el tope del plan gratuito de Supabase: al pasarlo la base queda de solo lectura.
+  const mb = Math.round((u.base_bytes || 0) / 1048576), libre = Math.max(0, 500 - mb);
+  return `<section class="panel"><h2>Espacio en la base</h2><p>Usado: ${num(mb)} MB de 500. Quedan ${num(libre)} MB.</p>
+    <meter min="0" max="500" high="420" value="${mb}" style="width:100%;height:18px" aria-label="Espacio usado">${num(mb)} de 500 MB</meter></section>
+    <section class="panel"><h2>Uso en los últimos 30 días</h2>
+    <div class="hay" style="margin:0 0 16px">${cifra(u.dias_con_uso, 'días con uso')}${cifra(t.busqueda, 'búsquedas')}${cifra(t.abrir, 'dictámenes abiertos')}${cifra(t.sugerencia, 'sugerencias usadas')}${cifra(t.sirve, 'veces que sirvió')}${cifra(t.no_sirve, 'veces que no sirvió')}</div>
+    ${u.dictamenes?.length ? `<div class="tabla" tabindex="0" role="region" aria-label="Dictámenes más abiertos"><table><thead><tr><th>Dictamen</th><th>Materias</th><th class="num">Abierto</th><th class="num">Sirvió</th><th class="num">No sirvió</th></tr></thead><tbody>${u.dictamenes.map((d) => `<tr><td><a href="#/doc/${esc(d.id)}">${esc(d.numero)}</a></td><td>${esc(entidades(d.descriptores || '').slice(0, 90))}</td><td class="num">${num(d.abiertos)}</td><td class="num">${num(d.sirve)}</td><td class="num">${num(d.no_sirve)}</td></tr>`).join('')}</tbody></table></div>` : '<p>Todavía no hay dictámenes abiertos en este período.</p>'}</section>`;
+}
 async function viewEstado() {
   const mio = turno;
   document.title = 'Estado del sistema, Buscador jurídico DAEM Galvarino';
@@ -1217,11 +1252,14 @@ async function viewEstado() {
   if (mio !== turno) return;
   if (error || !r) return pintar('e', `<div class="ancho estado">${cabeza}<div class="nota" role="alert" style="margin-top:24px">No se pudo leer el estado. Detalle: ${esc(error?.message || 'sin datos')}</div></div>`);
   state.resumen = r;
+  const uso = await conCarga('Leyendo el uso', sb.rpc('resumen_uso', { p_dias: 30 }));
+  if (mio !== turno) return;
   const verDescargas = Number(localStorage.getItem('descargas')) || 10;
   const porAnio = r.por_anio || [], max = Math.max(...porAnio.map((x) => x.n), 1);
   const est = { al_dia: ['Al día', 'bien'], revisar: ['Revisar', 'aviso'], fallo: ['Falló', 'aviso'], en_curso: ['En curso', ''] };
   pintar('e', `<div class="ancho estado">${cabeza}
     <div class="cifras oscuro"><div><b>${num(r.total)}</b><span>dictámenes guardados</span></div><div><b>${esc(fcorta(r.mas_antiguo))}</b><span>el más antiguo</span></div><div><b>${esc(fcorta(r.mas_reciente))}</b><span>el más reciente</span></div><div><b>${num(r.por_revisar)}</b><span>descargas por revisar en los últimos 7 días</span></div></div>
+    ${usoHTML(uso.data)}
     <section class="panel"><h2>Dictámenes por año</h2><ul class="grafico">${porAnio.map((x) => `<li><b>${num(x.n)}</b><i style="height:${(x.n / max) * 78}%"></i><span>${esc(x.anio)}</span></li>`).join('')}</ul></section>
     <section class="panel"><h2>Últimas descargas</h2><div class="cantidad"><span id="cd">Mostrar</span><div class="segmento" role="group" aria-labelledby="cd">${[5, 10, 25, 50].map((n) => `<button type="button" data-descargas="${n}" aria-pressed="${verDescargas === n}">${n}</button>`).join('')}</div></div><div class="tabla" tabindex="0" role="region" aria-label="Últimas descargas"><table><thead><tr><th>Inicio</th><th>Fuente</th><th>Estado</th><th class="num">Esperados</th><th class="num">Guardados</th></tr></thead>
     <tbody>${(r.descargas || []).slice(0, verDescargas).map((d) => { const [t, c] = est[d.estado] || [d.estado, '']; return `<tr><td>${esc(momento(d.inicio))}</td><td>${esc(FUENTES[d.fuente] || d.fuente)}</td><td><span class="insignia ${c}">${esc(t)}</span>${d.motivo ? `<div>${esc(d.motivo)}</div>` : ''}</td><td class="num">${d.esperados != null ? num(d.esperados) : 'sin dato'}</td><td class="num">${d.guardados != null ? num(d.guardados) : 'sin dato'}</td></tr>`; }).join('') || '<tr><td colspan="5">Todavía no hay descargas registradas.</td></tr>'}</tbody></table></div></section></div>`);
