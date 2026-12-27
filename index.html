@@ -516,8 +516,6 @@ body:has(.aviso-datos) .piepagina{padding-bottom:104px}
 }
 .apariencia{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
 .apariencia select{min-height:36px;padding:6px 10px;border:1px solid var(--borde);border-radius:6px;background:var(--blanco);color:var(--negro);font:inherit;font-size:13px}
-.apariencia .btn.fuerte[aria-pressed=true]{background:var(--petroleo);border-color:var(--petroleo);color:var(--blanco)}
-.apariencia .btn.fuerte[aria-pressed=true]:hover{background:var(--petroleo-2);border-color:var(--petroleo-2);color:var(--blanco)}
 /* Guías seguidas: fondo crema y texto oscuro (dislexia), gris #121212 en vez de negro puro (halo), WCAG 1.4.8 para renglón y ancho. */
 html[data-pantalla=tenue]{filter:contrast(.9) sepia(.35);background:#fff}
 html[data-pantalla=negra]{filter:invert(.93) hue-rotate(180deg);background:#fff}
@@ -543,6 +541,12 @@ body.cine .lectura-barra{position:sticky;top:0;z-index:5;background:var(--blanco
 @media print{.apariencia{display:none!important}html{filter:none!important}}
 /* Flecha propia, para que no quede pegada al borde. */
 .apariencia select,select.ancho-texto{-webkit-appearance:none;appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230B3D47' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
+/* Los controles de pantalla van en una sola línea; el correo cede el espacio. */
+.barra .ancho{max-width:1360px}
+.barra .apariencia{flex:none;flex-wrap:nowrap}
+@media(max-width:1359px){.barra .correo{display:none}}
+.recorrido .saltar{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--linea);font-size:14px}
+.barra .apariencia{gap:16px;margin-right:8px}
 </style>
 </head>
 <body>
@@ -771,24 +775,18 @@ function avisoDatosHTML() {
 }
 const PANTALLAS = [['clara', 'Pantalla clara'], ['tenue', 'Pantalla tenue'], ['negra', 'Pantalla negra']];
 const aparienciaHTML = () => {
-  const actual = localStorage.getItem('pantalla') || 'clara', fuerte = localStorage.getItem('fuerte') !== 'no';
-  return `<span class="apariencia"><select class="pantalla" aria-label="Color de la pantalla">${PANTALLAS.map(([v, t]) => `<option value="${v}" ${v === actual ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="btn chico sec fuerte" aria-pressed="${fuerte}">Letra fuerte</button></span>`;
+  const actual = localStorage.getItem('pantalla') || 'clara';
+  return `<span class="apariencia"><select class="pantalla" aria-label="Color de la pantalla">${PANTALLAS.map(([v, t]) => `<option value="${v}" ${v === actual ? 'selected' : ''}>${t}</option>`).join('')}</select></span>`;
 };
 function aplicarApariencia() {
   document.documentElement.dataset.pantalla = localStorage.getItem('pantalla') || 'clara';
-  document.documentElement.toggleAttribute('data-fuerte', localStorage.getItem('fuerte') !== 'no');
+  document.documentElement.toggleAttribute('data-fuerte', true);
 }
 aplicarApariencia();
 document.addEventListener('change', (e) => {
   if (!e.target.matches('select.pantalla')) return;
   localStorage.setItem('pantalla', e.target.value); aplicarApariencia();
   $$('select.pantalla').forEach((x) => (x.value = e.target.value));
-});
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('button.fuerte')) return;
-  const si = localStorage.getItem('fuerte') === 'no';
-  localStorage.setItem('fuerte', si ? 'si' : 'no'); aplicarApariencia();
-  $$('button.fuerte').forEach((x) => x.setAttribute('aria-pressed', si));
 });
 
 // Pantalla completa: solo el dictamen, con el ancho y la barra que cada persona prefiera.
@@ -1490,8 +1488,8 @@ async function viewDoc(id) {
   if (partes) { $('.ficha').prepend(partes); $('.ficha').classList.add('con-partes'); }
   $('#ip').onclick = () => window.print();
   const letra = (paso = 0) => {
-    const n = Math.min(34, Math.max(15, (Number(localStorage.getItem('letra')) || 17) + paso));
-    localStorage.setItem('letra', n);
+    const n = Math.min(34, Math.max(15, (Number(localStorage.getItem('tamano')) || 19) + paso));
+    if (paso) localStorage.setItem('tamano', n);
     $('.hoja .texto').style.fontSize = `${n}px`;
     $('#menos').disabled = n <= 15; $('#mas').disabled = n >= 34;
   };
@@ -1772,7 +1770,7 @@ function alEntrar(v) {
   const abierto = $('dialog.recorrido');
   if (abierto && abierto.dataset.vista !== v) abierto.salir();
   const clave = `recorrido:${state.session?.user?.id}:${v}`;
-  if (PASOS(v) && !mostrados.has(clave) && localStorage.getItem(clave) !== 'no') recorrido(v);
+  if (PASOS(v) && !mostrados.has(clave) && !sessionStorage.getItem(clave) && localStorage.getItem(clave) !== 'no' && localStorage.getItem(`recorrido:${state.session?.user?.id}`) !== 'no') recorrido(v);
 }
 function recorrido(vista = seccion()) {
   if (!state.session || $('dialog.recorrido')) return;
@@ -1821,13 +1819,18 @@ function recorrido(vista = seccion()) {
       ${etapa > 2 ? '<p class="minota">Mi nota: revisar antes de responder a la escuela.</p>' : ''}`;
   };
   const quitar = () => { $('#ejemplo-recorrido')?.remove(); const q = $('#q'); if (conEjemplo && q) q.value = state.q; };
-  const cerrar = (noMas) => { listo = true; if (noMas) localStorage.setItem(clave, 'no'); d.close(); };
+  const cerrar = (noMas) => {
+    listo = true;
+    if (noMas) localStorage.setItem(`recorrido:${state.session?.user?.id}`, 'no'); else sessionStorage.setItem(clave, 'visto');
+    d.close();
+  };
   const dibujar = () => {
     const [sel, titulo, texto] = pasos[i], ultimo = i === pasos.length - 1;
     caja.innerHTML = `<p class="cuenta-paso">Paso ${i + 1} de ${pasos.length}</p><h2 id="rt">${titulo}</h2><p>${texto}</p><div class="botones">
       ${i ? '<button type="button" class="btn chico sec" data-ir="-1">Atrás</button>' : ''}
       ${ultimo ? `<button type="button" class="btn chico sec" data-fin="0">${conEjemplo ? 'Eliminar ejemplos' : 'Terminar'} y ver después</button><button type="button" class="btn chico" data-fin="1">${conEjemplo ? 'Eliminar ejemplos y no mostrar más' : 'Terminar y no ver más'}</button>`
-        : '<button type="button" class="btn chico" data-ir="1">Siguiente</button>'}</div>`;
+        : '<button type="button" class="btn chico" data-ir="1">Siguiente</button>'}</div>
+      ${ultimo ? '' : '<div class="saltar"><button type="button" class="enlace" data-fin="1">Saltar y no ver más</button><button type="button" class="enlace" data-fin="0">Saltar</button></div>'}`;
     $$('[data-ir]', caja).forEach((b) => (b.onclick = () => { i += Number(b.dataset.ir); dibujar(); }));
     $$('[data-fin]', caja).forEach((b) => (b.onclick = () => cerrar(b.dataset.fin === '1')));
     ejemplo();
