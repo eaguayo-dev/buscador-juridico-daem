@@ -563,11 +563,12 @@ body.cine .lectura-barra{position:sticky;top:0;z-index:5;background:var(--blanco
 .cabeza-filtros p{font-size:13px}
 @media(min-width:921px){
   .caja-filtros{border:2px solid var(--petroleo);border-radius:8px;background:var(--celeste-2)}
-  .cabeza-filtros{background:var(--petroleo);color:var(--blanco);padding:10px 14px;min-height:56px}
+  .cabeza-filtros{background:var(--petroleo);color:var(--blanco);padding:10px 14px;min-height:56px;box-shadow:0 -16px 0 var(--fondo)}
   .lateral .cabeza-filtros h2{margin:0;font-size:18px}
   .cabeza-filtros .limpiar{color:var(--blanco);flex:none}
   .caja-filtros .filtros{padding:14px 12px}
-  .encabezado{min-height:60px;border-bottom:2px solid var(--petroleo);padding-bottom:8px}
+  .encabezado{position:sticky;top:var(--alto-barra,77px);z-index:3;background:var(--fondo);margin-top:-16px;padding:16px 0 8px;min-height:86px;border-bottom:2px solid var(--petroleo)}
+  .caja-filtros .cabeza-filtros{min-height:62px}
   .lateral{padding-bottom:16px}
 }
 @media(max-width:920px){.cabeza-filtros>div{display:none}}
@@ -587,6 +588,19 @@ body.cine .lectura-barra{position:sticky;top:0;z-index:5;background:var(--blanco
 .piepagina .firma{grid-column:1/-1;border-top:1px solid #4D7BA6;padding-top:14px;font-size:13px}
 body:has(.aviso-datos) .piepagina{padding-bottom:104px}
 @media(max-width:720px){.piepagina .ancho{grid-template-columns:1fr}}
+#q::placeholder{transition:color .6s ease}
+#q.cambiando::placeholder{color:transparent}
+::highlight(buscado){background-color:var(--ambar);color:var(--negro)}
+::highlight(actual){background-color:#F2C94C;color:var(--negro)}
+.resaltado{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 16px;padding:10px 14px;background:var(--celeste-2);border-radius:8px;font-size:15px}
+@media print{.resaltado{display:none!important}}
+.buscador-barra{flex:1;min-width:0;display:flex;gap:6px}
+.buscador-barra[hidden]{display:none}
+.buscador-barra input{flex:1;min-width:0;min-height:40px;padding:0 12px;border:1px solid var(--borde);border-radius:6px;background:var(--blanco);font:inherit;font-size:15px}
+.barra .ancho:has(.buscador-barra:not([hidden])) .cuenta{margin-left:0}
+.cabeza-filtros{position:sticky;top:0;z-index:2}
+@media(max-width:920px){.buscador-barra{display:none}.cabeza-filtros{position:static}}
+@media print{.buscador-barra{display:none}}
 </style>
 </head>
 <body>
@@ -786,8 +800,27 @@ function barra(activa) {
   const item = (h, t, k, p) => `<a href="${h}" data-nombre="${t}" aria-label="${t}" ${activa === k ? 'aria-current="page"' : ''}>${icono(p, 22)}<span aria-hidden="true">${t}</span></a>`;
   return `<header class="barra"><div class="ancho"><a class="marca" href="#/buscar" aria-label="Ir al inicio">${logo(150)}</a>
     <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Guardados', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/estado', state.revisor ? 'Estado del sistema' : 'Mi uso', 'e', I.estado)}</nav>
+    <form class="buscador-barra" role="search" hidden><label for="qb" class="oculto">Consulta</label><input id="qb" placeholder="Buscar" autocomplete="off" enterkeyhint="search"><button type="submit" class="btn chico" aria-label="Buscar">${icono(I.lupa, 18)}</button></form>
     <div class="cuenta">${aparienciaHTML()}<span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
 }
+// Cuando el buscador grande queda arriba de la pantalla, aparece uno chico en la barra.
+function buscadorEnBarra() {
+  const chico = $('.buscador-barra'), grande = $('#sf');
+  if (!chico) return;
+  const fuera = !!grande && grande.getBoundingClientRect().bottom < ($('.barra')?.offsetHeight || 77);
+  if (chico.hidden !== fuera) return;
+  if (fuera) $('#qb').value = $('#q').value;
+  chico.hidden = !fuera;
+}
+window.addEventListener('scroll', buscadorEnBarra, { passive: true });
+document.addEventListener('submit', (e) => {
+  if (!e.target.matches?.('.buscador-barra')) return;
+  e.preventDefault();
+  const texto = $('#qb').value, q = $('#q');
+  if (!q) return;
+  q.value = texto; vistaActual++; clearTimeout(relojVista); clearTimeout(relojBusqueda); lanzar(texto);
+  $('.resultados')?.scrollIntoView({ behavior: 'smooth' });
+});
 // El alto de la barra cambia en tablet: se mide para ubicar lo que queda debajo.
 function medirBarra() {
   const b = $('.barra'); if (b) document.documentElement.style.setProperty('--alto-barra', `${b.offsetHeight}px`);
@@ -1056,8 +1089,10 @@ let ejemplo = 0;
 setInterval(() => {
   const q = $('#q');
   if (!q || q.value || document.activeElement === q || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  q.placeholder = `Ejemplo: ${EJEMPLOS_CAJA[++ejemplo % EJEMPLOS_CAJA.length]}`;
-}, 3500);
+  // Se desvanece, cambia y vuelve a aparecer.
+  q.classList.add('cambiando');
+  setTimeout(() => { q.placeholder = `Ejemplo: ${EJEMPLOS_CAJA[++ejemplo % EJEMPLOS_CAJA.length]}`; q.classList.remove('cambiando'); }, 600);
+}, 7000);
 const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde ${desdeAnio()}${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.${incompletos().length ? `<strong class="falta-anio">${avisoIncompleto()}</strong>` : ''}`;
 // Dirección del Trabajo vive en Cloudflare. Sin dirección configurada, no aparece.
 const DT_URL = 'https://buscador-dt.daem-galvarino.workers.dev';
@@ -1534,6 +1569,36 @@ async function sha256(t) {
 }
 const volver = `<a class="volver" href="#/buscar">${icono(I.atras, 16)}Volver a los resultados</a>`;
 
+// Resalta en el texto las palabras que se buscaron y permite saltar de una a otra.
+const SIN_PESO = new Set(['para', 'por', 'con', 'sin', 'los', 'las', 'del', 'una', 'uno', 'que', 'como', 'sobre', 'entre', 'desde', 'hasta']);
+const plano = (t) => t.split('').map((c) => c.normalize('NFD')[0].toLowerCase()).join('');
+function marcarBuscado() {
+  window.CSS?.highlights?.delete('buscado');
+  const caja = $('.hoja .texto');
+  const raices = [...new Set((plano(state.q || '').match(/[a-zñ0-9]{3,}/g) || []).filter((w) => !SIN_PESO.has(w)).map((w) => (w.length > 4 ? w.replace(/(es|s)$/, '') : w)))];
+  if (!caja || !raices.length || !window.Highlight) return;
+  const buscar = new RegExp(`(?<![a-z0-9ñ])(?:${raices.join('|')})[a-z0-9ñ]*`, 'g');
+  const rangos = [], lector = document.createTreeWalker(caja, NodeFilter.SHOW_TEXT);
+  for (let nodo; (nodo = lector.nextNode());) {
+    for (const m of plano(nodo.data).matchAll(buscar)) {
+      const rango = new Range(); rango.setStart(nodo, m.index); rango.setEnd(nodo, m.index + m[0].length); rangos.push(rango);
+    }
+  }
+  if (!rangos.length) return;
+  CSS.highlights.set('buscado', new Highlight(...rangos));
+  caja.insertAdjacentHTML('beforebegin', `<div class="resaltado" role="status"><p>Resaltado lo que buscaste: <b>${esc(state.q)}</b>. ${rangos.length === 1 ? '1 vez' : `${num(rangos.length)} veces`}.</p><button type="button" class="btn chico sec" id="ir-marca">Ir a la primera</button><button type="button" class="enlace" id="sin-marca">Quitar resaltado</button></div>`);
+  let actual = -1;
+  $('#ir-marca').onclick = (e) => {
+    const visibles = rangos.filter((x) => x.startContainer.parentElement.offsetParent);
+    if (!visibles.length) return;
+    actual = (actual + 1) % visibles.length;
+    visibles[actual].startContainer.parentElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    CSS.highlights.set('actual', new Highlight(visibles[actual]));
+    e.target.textContent = 'Ir a la siguiente';
+  };
+  $('#sin-marca').onclick = () => { CSS.highlights.delete('buscado'); CSS.highlights.delete('actual'); $('.resaltado').remove(); };
+}
+
 async function viewDoc(id) {
   const mio = turno;
   document.title = 'Dictamen, Buscador jurídico DAEM Galvarino';
@@ -1600,6 +1665,7 @@ async function viewDoc(id) {
     $('#menos').disabled = n <= 15; $('#mas').disabled = n >= 34;
   };
   letra();
+  marcarBuscado();
   $('#menos').onclick = () => letra(-2);
   $('#mas').onclick = () => letra(2);
   $('#leer').onclick = () => modoCine(!document.body.classList.contains('cine'));
