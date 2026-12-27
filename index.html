@@ -514,6 +514,35 @@ body:has(.aviso-datos) .piepagina{padding-bottom:104px}
   .ficha>.partes p{flex-basis:auto}
   .ficha>.partes .opcion{flex:none;white-space:normal;line-height:1.35}
 }
+.apariencia{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
+.apariencia select{min-height:36px;padding:6px 10px;border:1px solid var(--borde);border-radius:6px;background:var(--blanco);color:var(--negro);font:inherit;font-size:13px}
+.apariencia .btn.fuerte[aria-pressed=true]{background:var(--petroleo);border-color:var(--petroleo);color:var(--blanco)}
+.apariencia .btn.fuerte[aria-pressed=true]:hover{background:var(--petroleo-2);border-color:var(--petroleo-2);color:var(--blanco)}
+/* Guías seguidas: fondo crema y texto oscuro (dislexia), gris #121212 en vez de negro puro (halo), WCAG 1.4.8 para renglón y ancho. */
+html[data-pantalla=tenue]{filter:contrast(.9) sepia(.35);background:#fff}
+html[data-pantalla=negra]{filter:invert(.93) hue-rotate(180deg);background:#fff}
+html[data-pantalla=negra] img{filter:invert(1) hue-rotate(180deg);background:#fff;border-radius:6px}
+html[data-fuerte] body,html[data-fuerte] .hoja .texto{font-weight:500;color:#000}
+.solo-cine{display:none}
+body.cine .solo-cine{display:contents}
+body.cine .barra,body.cine .cabecera,body.cine .piepagina,body.cine .aviso-datos,body.cine main .volver{display:none}
+body.cine .ficha,body.cine .ficha.con-partes.lectura{width:100%;max-width:none;margin:0;padding:0 24px 24px;gap:24px;min-height:100vh;align-content:start}
+body.cine .hoja{border:0;border-radius:0;min-height:100vh}
+body.cine[data-ancho=angosto] .hoja .texto{max-width:56ch}
+body.cine[data-ancho=medio] .hoja .texto{max-width:80ch}
+body.cine[data-ancho=completo] .hoja .texto{max-width:none}
+body.cine.sin-partes .ficha>.partes{display:none}
+body.cine.sin-partes .ficha.con-partes.lectura{grid-template-columns:minmax(0,1fr)}
+.apariencia select,.ancho-texto{min-height:36px;padding:6px 10px;border:1px solid var(--borde);border-radius:6px;background:var(--blanco);color:var(--negro);font:inherit;font-size:13px}
+body.cine .hoja{scroll-margin-top:0}
+body.cine .ficha>.partes{top:16px;max-height:calc(100vh - 32px)}
+body.cine .lectura-barra{position:sticky;top:0;z-index:5;background:var(--blanco);padding:12px 0;border-bottom:1px solid var(--linea)}
+@media(max-width:1199px){.barra .correo{display:none}}
+.hoja .texto{max-width:68ch;margin-inline:auto;text-align:left;line-height:1.7}
+.hoja .texto p{margin:0 0 1.5em}
+@media print{.apariencia{display:none!important}html{filter:none!important}}
+/* Flecha propia, para que no quede pegada al borde. */
+.apariencia select,select.ancho-texto{-webkit-appearance:none;appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230B3D47' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
 </style>
 </head>
 <body>
@@ -713,7 +742,7 @@ function barra(activa) {
   const item = (h, t, k, p) => `<a href="${h}" data-nombre="${t}" aria-label="${t}" ${activa === k ? 'aria-current="page"' : ''}>${icono(p, 22)}<span aria-hidden="true">${t}</span></a>`;
   return `<header class="barra"><div class="ancho"><a class="marca" href="#/buscar" aria-label="Ir al inicio">${logo(150)}</a>
     <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Mis dictámenes', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/estado', state.revisor ? 'Estado del sistema' : 'Mi uso', 'e', I.estado)}</nav>
-    <div class="cuenta"><span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
+    <div class="cuenta">${aparienciaHTML()}<span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
 }
 // El alto de la barra cambia en tablet: se mide para ubicar lo que queda debajo.
 function medirBarra() {
@@ -740,6 +769,54 @@ function avisoDatosHTML() {
   if (document.cookie.includes('aviso_graficos=1')) return '';
   return '<div class="aviso-datos" role="region" aria-label="Aviso de datos"><p>Contamos tus búsquedas y los dictámenes que abres solo para crear gráficos de uso. Una cookie recuerda que viste este aviso. <a href="/privacidad">Privacidad</a></p><button class="btn" type="button" id="entendido">Entendido</button></div>';
 }
+const PANTALLAS = [['clara', 'Pantalla clara'], ['tenue', 'Pantalla tenue'], ['negra', 'Pantalla negra']];
+const aparienciaHTML = () => {
+  const actual = localStorage.getItem('pantalla') || 'clara', fuerte = localStorage.getItem('fuerte') !== 'no';
+  return `<span class="apariencia"><select class="pantalla" aria-label="Color de la pantalla">${PANTALLAS.map(([v, t]) => `<option value="${v}" ${v === actual ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="btn chico sec fuerte" aria-pressed="${fuerte}">Letra fuerte</button></span>`;
+};
+function aplicarApariencia() {
+  document.documentElement.dataset.pantalla = localStorage.getItem('pantalla') || 'clara';
+  document.documentElement.toggleAttribute('data-fuerte', localStorage.getItem('fuerte') !== 'no');
+}
+aplicarApariencia();
+document.addEventListener('change', (e) => {
+  if (!e.target.matches('select.pantalla')) return;
+  localStorage.setItem('pantalla', e.target.value); aplicarApariencia();
+  $$('select.pantalla').forEach((x) => (x.value = e.target.value));
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('button.fuerte')) return;
+  const si = localStorage.getItem('fuerte') === 'no';
+  localStorage.setItem('fuerte', si ? 'si' : 'no'); aplicarApariencia();
+  $$('button.fuerte').forEach((x) => x.setAttribute('aria-pressed', si));
+});
+
+// Pantalla completa: solo el dictamen, con el ancho y la barra que cada persona prefiera.
+function ajustarLectura() {
+  const ancho = localStorage.getItem('ancho') || 'medio', sin = localStorage.getItem('sinpartes') === 'si';
+  document.body.dataset.ancho = ancho;
+  document.body.classList.toggle('sin-partes', sin);
+  const sel = $('select.ancho-texto'), b = $('#verpartes');
+  if (sel) sel.value = ancho;
+  if (b) { b.textContent = sin ? 'Mostrar partes' : 'Ocultar partes'; b.hidden = !$('.ficha>.partes'); }
+}
+document.addEventListener('change', (e) => { if (e.target.matches('select.ancho-texto')) { localStorage.setItem('ancho', e.target.value); ajustarLectura(); } });
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#verpartes')) return;
+  localStorage.setItem('sinpartes', localStorage.getItem('sinpartes') === 'si' ? 'no' : 'si'); ajustarLectura();
+});
+function modoCine(si) {
+  $('.ficha')?.classList.toggle('lectura', si);
+  document.body.classList.toggle('cine', si);
+  const b = $('#leer');
+  if (b) { b.setAttribute('aria-pressed', si); b.textContent = si ? 'Salir de pantalla completa' : 'Pantalla completa'; }
+  if (si) ajustarLectura();
+  if (si) document.documentElement.requestFullscreen?.().catch(() => {});
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('cine')) modoCine(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('cine')) modoCine(false); });
+
 function pintar(activa, cuerpo) {
   const menu = $('.menu'), linea = $('.marca-menu');
   if (menu && linea) { const m = menu.getBoundingClientRect(), l = linea.getBoundingClientRect(); lineaMenu = [l.left - m.left + menu.scrollLeft, l.width]; }
@@ -1385,7 +1462,7 @@ async function viewDoc(id) {
       <div class="fila acciones"><a class="btn" href="${url(d.url_original)}" target="_blank" rel="noopener">Abrir en la Contraloría${icono(I.fuera, 16)}</a><button class="btn sec" id="ct">Copiar cita</button><button class="btn sec" id="ip">Imprimir o guardar PDF</button><button class="btn sec" id="sg" aria-pressed="${sigo}">${sigo ? 'Dejar de seguir' : 'Seguir'}</button></div></div></div>
     <div class="ancho ficha"><article class="hoja"><div class="lectura-barra"><h2>Texto completo</h2><div class="herramientas">
       <button type="button" class="btn chico sec" id="menos" aria-label="Letra más chica" title="Letra más chica">A−</button><button type="button" class="btn chico sec" id="mas" aria-label="Letra más grande" title="Letra más grande">A+</button>
-      <button type="button" class="btn chico sec" id="leer" aria-pressed="false">Vista de lectura</button><button type="button" class="btn chico" id="copiartexto" ${texto ? '' : 'disabled'}>Copiar texto</button></div></div>
+      <button type="button" class="btn chico sec" id="leer" aria-pressed="false">Pantalla completa</button><span class="solo-cine"><select class="ancho-texto" aria-label="Ancho del texto"><option value="angosto">Texto angosto</option><option value="medio">Texto medio</option><option value="completo">Texto a todo el ancho</option></select><button type="button" class="btn chico sec" id="verpartes">Ocultar partes</button></span><span class="solo-cine">${aparienciaHTML()}</span><button type="button" class="btn chico" id="copiartexto" ${texto ? '' : 'disabled'}>Copiar texto</button></div></div>
       ${danado ? '<div class="nota">En la descarga se perdieron tildes y eñes, que aparecen como un signo de interrogación. Para citar textualmente, usa el original de la Contraloría.</div>' : ''}
       ${texto ? textoPorPartes(texto) : '<div class="texto">La fuente no publica el texto de este dictamen.</div>'}</article>
     <aside>
@@ -1413,19 +1490,15 @@ async function viewDoc(id) {
   if (partes) { $('.ficha').prepend(partes); $('.ficha').classList.add('con-partes'); }
   $('#ip').onclick = () => window.print();
   const letra = (paso = 0) => {
-    const n = Math.min(26, Math.max(15, (Number(localStorage.getItem('letra')) || 17) + paso));
+    const n = Math.min(34, Math.max(15, (Number(localStorage.getItem('letra')) || 17) + paso));
     localStorage.setItem('letra', n);
     $('.hoja .texto').style.fontSize = `${n}px`;
-    $('#menos').disabled = n <= 15; $('#mas').disabled = n >= 26;
+    $('#menos').disabled = n <= 15; $('#mas').disabled = n >= 34;
   };
   letra();
   $('#menos').onclick = () => letra(-2);
   $('#mas').onclick = () => letra(2);
-  $('#leer').onclick = (ev) => {
-    const si = $('.ficha').classList.toggle('lectura'), b = ev.currentTarget;
-    b.textContent = si ? 'Salir de lectura' : 'Vista de lectura'; b.setAttribute('aria-pressed', si);
-    $('.hoja').scrollIntoView({ block: 'start' });
-  };
+  $('#leer').onclick = () => modoCine(!document.body.classList.contains('cine'));
   $('#copiartexto').onclick = () => copiar(texto, 'Texto copiado');
   relacionados(id, d.descriptores, mio);
   $('#vh').onclick = async () => {
@@ -1788,6 +1861,7 @@ addEventListener('scroll', () => { arriba.hidden = !state.session || window.scro
 let ruta = '';
 function route() {
   turno++;
+  if (document.body.classList.contains('cine')) modoCine(false);
   if (!state.session) { ruta = ''; return viewLogin(); }
   if (ruta === 'buscar') state.scroll = window.scrollY;
   $$('dialog:not(.recorrido)').forEach((d) => d.close());
