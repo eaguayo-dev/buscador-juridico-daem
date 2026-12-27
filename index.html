@@ -385,6 +385,31 @@ dialog::backdrop{background:rgba(6,40,47,.6)}
   .grafico span{writing-mode:vertical-rl;transform:rotate(180deg)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}.trabajando i{animation:girar 2.4s linear infinite!important}}
+
+/* Aspecto claro y celeste: fondos suaves, bordes finos y poco redondeados. */
+:root{--linea:#D3E6EE;--fondo:#F6FAFC;--sombra:0 1px 2px rgba(11,74,85,.06),0 1px 3px rgba(11,74,85,.08)}
+.consulta{background:linear-gradient(180deg,#D9EFF8,#EEF8FC);color:var(--negro);border-bottom:1px solid var(--linea)}
+.consulta.oscuro :focus-visible{outline-color:var(--petroleo-2)}
+.consulta h1{color:var(--petroleo)}
+.buscador{border:1px solid #A9D3E3;border-radius:8px;box-shadow:var(--sombra)}
+.buscador:focus-within{box-shadow:0 0 0 3px #A9D3E3}
+.lista,.vacio,.panel,.hay,.anios,.fuentes,.materias-lista,.marcados,.ayudante{border-radius:8px}
+.lista,.vacio,.panel,.hay,.anios,.fuentes{box-shadow:var(--sombra)}
+.lista>li:first-child{border-radius:8px 8px 0 0}
+.lista>li:last-child{border-radius:0 0 8px 8px}
+.lista>li:only-child{border-radius:8px}
+.cifras{background:var(--blanco);color:var(--negro);border:1px solid var(--linea);border-radius:8px;box-shadow:var(--sombra)}
+.cifras div+div{border-left-color:var(--linea)}
+.cifras b{color:var(--petroleo)}
+.ejemplos{align-items:stretch;gap:6px}
+.ejemplos button{border:1px solid var(--linea);border-radius:6px;background:var(--blanco);padding:10px 12px;font-weight:500}
+.ejemplos button:hover{background:var(--celeste-2);text-decoration:none}
+.mas-filtros summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--petroleo);padding:10px 12px;border:1px solid var(--linea);border-radius:6px;background:var(--blanco)}
+.mas-filtros>.grupo{margin-top:20px}
+.materias-lista{box-shadow:none}
+/* En computador el menú lleva su nombre escrito, para que no haya que adivinar los dibujos. */
+@media(min-width:1100px){.menu a{flex-direction:row;gap:8px}.menu a span{display:inline;font-size:14px}.menu a:hover::after,.menu a:focus-visible::after{content:none}}
+.ejemplos>p,.ejemplos>span{margin-top:8px}
 </style>
 </head>
 <body>
@@ -595,15 +620,18 @@ function materiasHTML() {
   if (!lista.length) return '<li class="pequeno" style="padding:8px">No está entre las materias más frecuentes. Escríbela en el buscador de arriba.</li>';
   return lista.map(botonMateria).join('');
 }
+// Se recuerda si "Más filtros" quedó abierto al volver a dibujar.
+document.addEventListener('toggle', (e) => { if (e.target.matches?.('.mas-filtros')) state.masFiltros = e.target.open; }, true);
 function filtrosHTML() {
   const f = state.sel;
   return `<div class="grupo"><h2>Mis dictámenes</h2><div class="opciones">${MIOS.map(([k, t]) => opcion('mios', k, t)).join('')}</div></div>
     <div class="grupo"><h2>Educación</h2><ul class="materias-lista" id="edu">${educacionHTML()}</ul></div>
-    <div class="grupo"><h2><label for="fm">Otras materias</label></h2><input class="campo" id="fm" value="${esc(state.filtroMateria)}" placeholder="Buscar materia" autocomplete="off"><ul class="materias-lista" id="ml">${materiasHTML()}</ul></div>
     <div class="grupo"><h2>Años</h2><div class="anios" id="anios">${selectorAnios()}</div></div>
+    <details class="mas-filtros" ${state.masFiltros ? 'open' : ''}><summary>Más filtros</summary>
+    <div class="grupo"><h2><label for="fm">Otras materias</label></h2><input class="campo" id="fm" value="${esc(state.filtroMateria)}" placeholder="Buscar materia" autocomplete="off"><ul class="materias-lista" id="ml">${materiasHTML()}</ul></div>
     <div class="grupo"><h2>Meses</h2><div class="opciones meses">${MESES.map((m, i) => opcion('meses', i + 1, m.slice(0, 3), m)).join('')}</div></div>
     <div class="grupo"><h2>Tipo de número</h2><div class="opciones">${TIPOS.map(([k, t]) => opcion('tipos', k, t)).join('')}</div></div>
-    <div class="grupo palabras"><h2>Palabras</h2><label for="ff">Frase exacta</label><input class="campo" id="ff" data-palabra="frase" value="${esc(f.frase)}" autocomplete="off"><label for="fs">Que no aparezca</label><input class="campo" id="fs" data-palabra="sin" value="${esc(f.sin)}" autocomplete="off">${f.sin && !f.frase && !state.q ? '<p class="pista">Para excluir palabras, escribe también qué buscar.</p>' : ''}</div>`;
+    <div class="grupo palabras"><h2>Palabras</h2><label for="ff">Frase exacta</label><input class="campo" id="ff" data-palabra="frase" value="${esc(f.frase)}" autocomplete="off"><label for="fs">Que no aparezca</label><input class="campo" id="fs" data-palabra="sin" value="${esc(f.sin)}" autocomplete="off">${f.sin && !f.frase && !state.q ? '<p class="pista">Para excluir palabras, escribe también qué buscar.</p>' : ''}</div></details>`;
 }
 function panelHTML() {
   const n = cuantos();
@@ -913,7 +941,7 @@ function viewBuscar() {
     <div id="zonabusqueda">
     <form class="buscador" id="sf" role="search">${icono(I.lupa, 22)}<label for="q" class="oculto">Consulta</label><input id="q" value="${esc(state.q)}" placeholder="Ej.: descuento de remuneraciones por atrasos" autocomplete="off" enterkeyhint="search"><button class="btn" type="submit">Buscar</button></form>
     <div class="sugerencias" id="sug" aria-label="Sugerencias mientras escribes" hidden></div></div>
-    <p class="ayuda">Usa comillas para una frase exacta y un guion delante de una palabra para excluirla.</p>
+    <p class="ayuda">Escribe pocas palabras, por ejemplo: feriado legal docente. Después presiona Buscar.</p>
     <p class="cobertura" id="cob">${coberturaTexto()}</p></div></div>
     <div class="ancho cuerpo"><aside class="lateral" aria-label="Filtros">
       <div id="marcados">${marcadosHTML()}</div>
@@ -1361,7 +1389,7 @@ async function viewNovedades(materia = '') {
 function viewAyuda() {
   document.title = 'Ayuda, Buscador jurídico DAEM Galvarino';
   pintar('a', `<div class="ancho estado pagina ayuda-texto"><h1>Ayuda</h1>
-    <h2>Cómo buscar</h2><ul><li>Escribe el problema con tus palabras. Todas deben aparecer en el dictamen.</li><li>Usa comillas para una frase exacta, por ejemplo "feriado legal".</li><li>Pon un guion delante de una palabra para excluirla.</li><li>Combina la búsqueda con los filtros de materia, año, mes y tipo de número.</li></ul>
+    <h2>Cómo buscar</h2><ul><li>Escribe el problema con tus palabras. Todas deben aparecer en el dictamen.</li><li>Usa comillas para una frase exacta, por ejemplo "feriado legal".</li><li>Pon un guion delante de una palabra para excluirla.</li><li>Combina la búsqueda con los filtros de materia y año. En "Más filtros" hay otros.</li><li>El número de cada dictamen, por ejemplo D536N26, sirve para citarlo. Los dos últimos dígitos son el año.</li></ul>
     <h2>Qué es la coincidencia</h2><p>Indica qué tanto se parece el dictamen a lo que escribiste, comparado solo por las palabras. Se compara con el mejor resultado de la misma búsqueda: alta desde 70 % de ese resultado, media desde 40 % y baja bajo eso. También se buscan palabras equivalentes, como profesor y docente. No dice si el dictamen resuelve tu caso ni si sigue vigente.</p>
     <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Seguir. Todo queda en Mis dictámenes. Todo queda en tu cuenta: lo encuentras desde cualquier computador.</p>
     <h2>Qué contiene</h2><p>Todos los dictámenes generales y municipales de la Contraloría General de la República desde 2015, de cualquier tema y no solo de educación. ${LEY_CHILE ? 'Además puedes consultar normas en Ley Chile, de la BCN: se piden en el momento y no se guardan.' : ''} Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
