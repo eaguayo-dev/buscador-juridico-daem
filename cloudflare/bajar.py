@@ -1,22 +1,62 @@
-import re,time,pathlib,urllib.request
-base='https://www.dt.gob.cl/legislacion/1624/'
-def bajar(n):
-    with urllib.request.urlopen(urllib.request.Request(base+n,headers={'User-Agent':'buscador-dictamenes (uso interno)'}),timeout=30) as r: return r.read()
-ids=[]
-for m in range(191854,191866):
-    s=bajar(f'w3-propertyvalue-{m}.html').decode('utf-8','replace'); time.sleep(1)
-    # solo los artículos de la lista del mes: enlaces cuyo texto es el número del documento
-    hallados=re.findall(r'<a[^>]+href="(w3-article-\d+\.html)"[^>]*>\s*(?:<[^>]+>\s*)*(ORD|DICT)',s)
-    ids+= [h for h,_ in hallados]; print('mes',m,len(set(h for h,_ in hallados)),flush=True)
-ids=sorted(set(ids)); print('total',len(ids),flush=True)
-fallos=0
-for i,n in enumerate(ids):
-    f=pathlib.Path('paginas')/n
-    if f.exists(): continue
-    try: f.write_bytes(bajar(n)); fallos=0
-    except Exception as e:
-        print('fallo',n,str(e)[:80],flush=True); fallos+=1
-        if fallos>=5: print('detenido'); break
+# Descarga las páginas de dictámenes de la Dirección del Trabajo en ./paginas (no repite las ya bajadas).
+# Uso: python3 bajar.py            todos los años
+#      python3 bajar.py 2026 2027  solo esos años
+import re, sys, time, html, pathlib, urllib.request
+
+BASE = 'https://www.dt.gob.cl/legislacion/1624/'
+# Número de la página de cada año en el sitio de la DT. Para un año nuevo, agregarlo aquí.
+ANIOS = {2027: 195699, 2026: 193891, 2025: 191853, 2024: 188794, 2023: 184682, 2022: 182142,
+         2021: 179229, 2020: 176961, 2019: 172974, 2018: 166905, 2017: 161037, 2016: 157851, 2015: 82250}
+MESES = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split()
+
+
+def bajar(nombre):
+    for intento in range(3):
+        try:
+            pedido = urllib.request.Request(BASE + nombre, headers={'User-Agent': 'buscador-dictamenes (uso interno)'})
+            with urllib.request.urlopen(pedido, timeout=30) as r:
+                return r.read()
+        except Exception:
+            if intento == 2:
+                raise
+            time.sleep(10)
+
+
+def enlaces(s):
+    return [(h, ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', t)).split()))
+            for h, t in re.findall(r'<a[^>]+href="([^"]+\.html)"[^>]*>(.*?)</a>', s, re.S)]
+
+
+carpeta = pathlib.Path('paginas')
+carpeta.mkdir(exist_ok=True)
+fallos = seguidos = 0
+for anio in [int(a) for a in sys.argv[1:]] or ANIOS:
+    s = bajar(f'w3-propertyvalue-{ANIOS[anio]}.html').decode('utf-8', 'replace')
     time.sleep(1)
-    if i%100==99: print(i+1,flush=True)
-print('listo',len(list(pathlib.Path('paginas').glob('*.html'))))
+    meses = sorted({h for h, t in enlaces(s)
+                    if t.lower() in MESES and re.fullmatch(r'w3-propertyvalue-\d+\.html', h)})
+    nombres = set()
+    for mes in meses:
+        p = bajar(mes).decode('utf-8', 'replace')
+        time.sleep(1)
+        # El nombre viene del sitio y se usa como nombre de archivo: solo se acepta esta forma exacta.
+        nombres |= {h for h, t in enlaces(p)
+                    if re.fullmatch(r'w3-article-\d+\.html', h) and re.match(r'(ORD|DICT)', t, re.I)}
+    nuevos = 0
+    for nombre in sorted(nombres):
+        archivo = carpeta / nombre
+        if archivo.exists():
+            continue
+        try:
+            archivo.write_bytes(bajar(nombre))
+            nuevos += 1
+            seguidos = 0
+        except Exception as e:
+            print('fallo', nombre, str(e)[:80], flush=True)
+            fallos += 1
+            seguidos += 1
+            if seguidos >= 8:
+                sys.exit('detenido: demasiados fallos seguidos')
+        time.sleep(1)
+    print(f'año {anio}: {len(nombres)} en el sitio, {nuevos} nuevos', flush=True)
+print(f'TERMINADO, fallos: {fallos}, páginas en disco: {len(list(carpeta.glob("*.html")))}')
