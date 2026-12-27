@@ -829,11 +829,25 @@ function pintar(activa, cuerpo) {
 function cerrarSesion() { memoria.clear(); state.session = null; state.marks = []; state.revisor = false; state.resumen = null; state.materias = null; Object.assign(state, inicial()); $$('dialog').forEach((d) => d.close()); }
 
 /* ---------- Acceso ---------- */
+// Los años de la entrada salen de la base; si no responde, se usan los últimos que vio este equipo.
+const coberturaGuardada = () => { try { const c = JSON.parse(localStorage.getItem('cobertura')); if (c?.desde && c?.hasta) return c; } catch {} return { desde: 2014, hasta: new Date().getFullYear() }; };
+const aniosDe = (c) => Array.from({ length: c.hasta - c.desde + 1 }, (_, i) => c.desde + i);
+const textoAnios = (c) => `Reúne los años ${c.desde} a ${c.hasta}.${INFORMADOS[c.desde] && c.del_primero < INFORMADOS[c.desde] * 0.99 ? ` ${c.desde} todavía se está completando.` : ''}`;
+const lomos = (c) => aniosDe(c).map((a) => `<span><b>${a}</b></span>`).join('');
+async function actualizarEntrada() {
+  const { data } = await sb.rpc('cobertura_publica');
+  if (!data?.desde || state.session || !$('#anios-texto')) return;
+  localStorage.setItem('cobertura', JSON.stringify(data));
+  $('#anios-texto').textContent = textoAnios(data);
+  $('.estante').innerHTML = lomos(data);
+  $('.estante').style.gridTemplateColumns = `repeat(${aniosDe(data).length},1fr)`;
+}
 function viewLogin() {
+  const c = coberturaGuardada();
   document.title = 'Ingresar, Buscador jurídico DAEM Galvarino';
   app.innerHTML = `<main class="acceso"><div class="portada oscuro">
-    <div><h1>Dictámenes de la Contraloría, a mano</h1><p>Busca en el texto completo, abre el original y comprueba que la copia guardada no ha cambiado. Reúne los años 2015 a 2026.</p></div>
-    <div class="estante" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<span><b>${2015 + i}</b></span>`).join('')}</div></div>
+    <div><h1>Dictámenes de la Contraloría, a mano</h1><p>Busca en el texto completo, abre el original y comprueba que la copia guardada no ha cambiado. <span id="anios-texto">${textoAnios(c)}</span></p></div>
+    <div class="estante" aria-hidden="true" style="grid-template-columns:repeat(${aniosDe(c).length},1fr)">${lomos(c)}</div></div>
     <div class="entrada"><div>${logo(250)}
     <div><h2>Ingresar</h2><p style="margin-top:8px">Usa tu cuenta institucional de Google.</p></div>
     ${avisoAcceso ? `<div class="nota" role="alert">${esc(avisoAcceso)}</div>` : ''}
@@ -844,6 +858,7 @@ function viewLogin() {
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin, queryParams: { prompt: 'select_account' } } });
     if (error) { avisoAcceso = 'No se pudo abrir Google. Inténtalo de nuevo. Detalle: ' + error.message; viewLogin(); }
   };
+  actualizarEntrada();
 }
 // Al volver atrás desde Google, el navegador puede restaurar la página con el botón desactivado.
 window.addEventListener('pageshow', (e) => { if (e.persisted && !state.session) viewLogin(); });
@@ -851,8 +866,12 @@ window.addEventListener('pageshow', (e) => { if (e.persisted && !state.session) 
 /* ---------- Búsqueda ---------- */
 function anios() {
   const datos = state.resumen?.por_anio || [];
-  if (datos.length) return datos.filter((x) => x.anio != null);
-  return Array.from({ length: 12 }, (_, i) => ({ anio: 2015 + i, n: null }));
+  if (datos.length) {
+    const lista = datos.filter((x) => x.anio != null);
+    if (lista.length) localStorage.setItem('cobertura', JSON.stringify({ desde: lista[0].anio, hasta: lista.at(-1).anio, del_primero: lista[0].n }));
+    return lista;
+  }
+  return aniosDe(coberturaGuardada()).map((anio) => ({ anio, n: null }));
 }
 function selectorAnios() {
   const lista = anios(), max = Math.max(...lista.map((x) => x.n || 0), 1);
@@ -936,7 +955,7 @@ function activosHTML() {
   ];
   return lista.length ? `<div class="activos" aria-label="Filtros activos">${lista.join('')}</div>` : '';
 }
-const desdeAnio = () => state.resumen?.mas_antiguo?.slice(0, 4) || '2015';
+const desdeAnio = () => state.resumen?.mas_antiguo?.slice(0, 4) || String(coberturaGuardada().desde);
 // Cantidades que informa la Contraloría para los años antiguos: si faltan, se avisa.
 const INFORMADOS = { 2012: 6062, 2013: 6717, 2014: 7194 };
 const incompletos = () => (state.resumen?.por_anio || []).filter((x) => INFORMADOS[x.anio] && x.n < INFORMADOS[x.anio] * 0.99);
