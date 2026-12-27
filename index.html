@@ -495,6 +495,14 @@ body:has(.aviso-datos) .piepagina{padding-bottom:104px}
 #arriba{position:fixed;right:20px;bottom:20px;z-index:30;box-shadow:0 8px 20px rgba(7,47,55,.25)}
 #arriba[hidden]{display:none}
 @media print{#arriba{display:none}}
+.partes{display:flex;flex-wrap:wrap;gap:8px;padding:14px;margin-bottom:20px;background:var(--fondo);border:1px solid var(--linea);border-radius:8px}
+.partes p{flex-basis:100%;margin:0;font-weight:700;font-size:14px}
+.partes .opcion{text-align:left;max-width:100%}
+.partes .parte-2{margin-left:12px;font-size:14px}
+.hoja .texto h3{font-size:1.1em;line-height:1.35;margin:1.6em 0 .7em;color:var(--petroleo)}
+.hoja .texto h3.titulo-2{font-size:1.02em}
+.hoja .texto [hidden]{display:none}
+@media print{.partes{display:none!important}.hoja .texto [hidden]{display:block!important}}
 </style>
 </head>
 <body>
@@ -538,7 +546,7 @@ const extracto = (s) => String(s ?? '').replace(/^[^<>]*">/, '').replace(/<(?!\/
 function legible(t) {
   t = String(t ?? '');
   if (!/<\/?[a-z]|&#?\w+;/i.test(t)) return t;
-  const html = t.replace(/\r?\n/g, ' ').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|table|li|h\d)>/gi, '\n\n').replace(/<\/td>/gi, '   ');
+  const html = t.replace(/\r?\n/g, ' ').replace(/<br\s*\/?>/gi, '\n').replace(/<p(\s[^>]*)?>/gi, '\n\n').replace(/<\/(p|div|tr|table|li|h\d)>/gi, '\n\n').replace(/<\/td>/gi, '   ');
   const doc = new DOMParser().parseFromString(html, 'text/html'); // documento inerte: no ejecuta nada
   $$('script,style', doc).forEach((n) => n.remove());
   return doc.body.textContent.replace(/ /g, ' ').replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -732,7 +740,7 @@ function pintar(activa, cuerpo) {
   if (ok) ok.onclick = () => { document.cookie = 'aviso_graficos=1; max-age=31536000; path=/; SameSite=Lax; Secure'; ok.closest('.aviso-datos').remove(); };
   $('#salir').onclick = async () => { localStorage.removeItem(claveVistos()); await sb.auth.signOut(); cerrarSesion(); route(); };
 }
-function cerrarSesion() { state.session = null; state.marks = []; state.revisor = false; state.resumen = null; state.materias = null; Object.assign(state, inicial()); $$('dialog').forEach((d) => d.close()); }
+function cerrarSesion() { memoria.clear(); state.session = null; state.marks = []; state.revisor = false; state.resumen = null; state.materias = null; Object.assign(state, inicial()); $$('dialog').forEach((d) => d.close()); }
 
 /* ---------- Acceso ---------- */
 function viewLogin() {
@@ -1368,7 +1376,7 @@ async function viewDoc(id) {
       <button type="button" class="btn chico sec" id="menos" aria-label="Letra más chica" title="Letra más chica">A−</button><button type="button" class="btn chico sec" id="mas" aria-label="Letra más grande" title="Letra más grande">A+</button>
       <button type="button" class="btn chico sec" id="leer" aria-pressed="false">Vista de lectura</button><button type="button" class="btn chico" id="copiartexto" ${texto ? '' : 'disabled'}>Copiar texto</button></div></div>
       ${danado ? '<div class="nota">En la descarga se perdieron tildes y eñes, que aparecen como un signo de interrogación. Para citar textualmente, usa el original de la Contraloría.</div>' : ''}
-      <div class="texto">${texto ? texto.split(/\n+/).filter((x) => x.trim()).map((x) => `<p>${esc(x.trim())}</p>`).join('') : 'La fuente no publica el texto de este dictamen.'}</div></article>
+      ${texto ? textoPorPartes(texto) : '<div class="texto">La fuente no publica el texto de este dictamen.</div>'}</article>
     <aside>
       <section class="bloque"><h2>¿Te sirvió este dictamen?</h2>
         <div id="vt" role="status">${voto ? '<p class="pequeno">Gracias, ya respondiste.</p>' : '<div class="fila"><button type="button" class="btn chico sec" data-voto="sirve">Sí me sirvió</button><button type="button" class="btn chico sec" data-voto="no_sirve">No me sirvió</button></div>'}</div></section>
@@ -1409,7 +1417,7 @@ async function viewDoc(id) {
   relacionados(id, d.descriptores, mio);
   $('#vh').onclick = async () => {
     const ok = (await sha256(d.texto || '')) === d.texto_sha256;
-    $('#vr').innerHTML = `<div class="nota ${ok ? 'bien' : ''}">${ok ? 'La huella coincide con la guardada al descargar.' : 'La huella no coincide. Avisa al administrador.'}</div>`;
+    $('#vr').innerHTML = `<div class="nota ${ok ? 'bien' : ''}">${ok ? 'La copia no cambió desde que se descargó. La Contraloría no publica huella, así que para comprobar que es igual al original hay que compararlos.' : 'La huella no coincide. Avisa al administrador.'}</div><a class="btn sec" href="${url(d.url_original)}" target="_blank" rel="noopener">Comparar con el original${icono(I.fuera, 16)}</a>`;
   };
   $('#ct').onclick = () => copiar(citaDe({ numero: d.numero, fecha: d.fecha, url: d.url_original }), 'Cita copiada');
   $('#sg').onclick = async (ev) => {
@@ -1434,6 +1442,25 @@ async function viewDoc(id) {
   };
 }
 
+// Devuelve 1 para un apartado (I., II.), 2 para un punto con título (1., 2.) y 0 para el resto.
+const nivelTitulo = (t) => (/^[IVX]{1,5}\.\s+\S/.test(t) && t.length < 120 ? 1 : /^\d{1,2}\.\s+\S/.test(t) && t.length < 180 && !/[.;:,]$/.test(t) ? 2 : 0);
+function textoPorPartes(texto) {
+  const lineas = texto.split(/\n+/).map((x) => x.trim()).filter(Boolean), partes = [];
+  const cuerpo = lineas.map((x, i) => {
+    const n = nivelTitulo(x);
+    if (n) partes.push({ i, n, t: x });
+    return n ? `<h3 class="titulo-${n}" data-linea="${i}">${esc(x)}</h3>` : `<p data-linea="${i}">${esc(x)}</p>`;
+  }).join('');
+  if (partes.length < 2) return `<div class="texto">${cuerpo}</div>`;
+  const boton = (desde, hasta, t, n) => `<button type="button" class="opcion parte-${n}" data-desde="${desde}" data-hasta="${hasta}" aria-pressed="${desde === 0 && n === 0}">${esc(t)}</button>`;
+  const botones = partes.map((x, k) => boton(x.i, partes.slice(k + 1).find((y) => y.n <= x.n)?.i ?? lineas.length, x.t, x.n)).join('');
+  return `<nav class="partes" aria-label="Partes del dictamen"><p>Ver por parte</p>${boton(0, lineas.length, 'Todo el texto', 0)}${botones}</nav><div class="texto">${cuerpo}</div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.partes button'); if (!b) return;
+  $$('.partes button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  $$('.hoja .texto [data-linea]').forEach((x) => (x.hidden = Number(x.dataset.linea) < Number(b.dataset.desde) || Number(x.dataset.linea) >= Number(b.dataset.hasta)));
+});
 const listaCorta = (docs) => `<ul>${docs.map((d) => `<li><a href="#/doc/${esc(d.id)}"><b>${esc(d.numero)}</b> ${esc(fcorta(d.fecha))}<span>${esc(entidades(d.descriptores || '').slice(0, 110))}</span></a></li>`).join('')}</ul>`;
 async function relacionados(id, descriptores, mio) {
   const poner = (donde, html) => { const c = $(donde); if (c && mio === turno) c.innerHTML = html; };
@@ -1467,7 +1494,7 @@ async function viewMiUso() {
   document.title = 'Mi uso, Buscador jurídico DAEM Galvarino';
   const cabeza = '<h1>Mi uso</h1><p>Cuántos dictámenes hay guardados y cuánto has usado el buscador.</p>';
   pintar('e', `<div class="ancho estado">${cabeza}<div class="panel cargando" style="margin-top:24px" aria-label="Cargando"><span></span><span style="width:60%"></span></div></div>`);
-  const { data: r } = await conCarga('Leyendo tu uso', sb.rpc('resumen_estado'));
+  const { data: r } = await recordado('estado', 'Leyendo tu uso', () => sb.rpc('resumen_estado'));
   if (mio !== turno) return;
   if (r) state.resumen = r;
   pintar('e', `<div class="ancho estado">${cabeza}
@@ -1491,11 +1518,11 @@ async function viewEstado() {
   document.title = 'Estado del sistema, Buscador jurídico DAEM Galvarino';
   const cabeza = '<h1>Estado del sistema</h1><p>Qué hay en la base y cómo resultaron las últimas descargas. La descarga corre sola cada noche y controla cantidad y huella en cada pasada.</p>';
   pintar('e', `<div class="ancho estado">${cabeza}<div class="panel cargando" style="margin-top:24px" aria-label="Cargando"><span></span><span style="width:60%"></span></div></div>`);
-  const { data: r, error } = await conCarga('Leyendo el estado del sistema', sb.rpc('resumen_estado'));
+  const { data: r, error } = await recordado('estado', 'Leyendo el estado del sistema', () => sb.rpc('resumen_estado'));
   if (mio !== turno) return;
   if (error || !r) return pintar('e', `<div class="ancho estado">${cabeza}<div class="nota" role="alert" style="margin-top:24px">No se pudo leer el estado. Detalle: ${esc(error?.message || 'sin datos')}</div></div>`);
   state.resumen = r;
-  const uso = await conCarga('Leyendo el uso', sb.rpc('resumen_uso', { p_dias: 3650 }));
+  const uso = await recordado('uso', 'Leyendo el uso', () => sb.rpc('resumen_uso', { p_dias: 3650 }));
   if (mio !== turno) return;
   const verDescargas = Number(localStorage.getItem('descargas')) || 10;
   const porAnio = r.por_anio || [], max = Math.max(...porAnio.map((x) => x.n), 1);
@@ -1591,7 +1618,7 @@ async function viewNovedades(materia = '') {
   pintar('n', `<div class="ancho estado pagina">${cabeza}${cargandoHTML}</div>`);
   // El resumen y las materias tardan más: la lista no los espera.
   const resto = cargarResumen();
-  const r = await conCarga('Cargando novedades', sb.rpc('buscar_con_filtros', { q: '', materias: materia ? [materia] : null, orden: 'fecha', lim: state.cantidad }));
+  const r = await recordado(`novedades:${materia}:${state.cantidad}`, 'Cargando novedades', () => sb.rpc('buscar_con_filtros', { q: '', materias: materia ? [materia] : null, orden: 'fecha', lim: state.cantidad }));
   if (mio !== turno) return;
   if (r.error) return pintar('n', `<div class="ancho estado pagina">${cabeza}${falla(r.error)}</div>`);
   const opciones = () => ['', ...(state.materias || []).slice(0, 10).map((x) => x.materia)]
@@ -1756,6 +1783,14 @@ function route() {
   if (secciones[h]) { ruta = h; window.scrollTo(0, 0); const t = turno; return Promise.resolve(secciones[h]()).then(() => { if (t === turno) alEntrar(h); }); }
   ruta = 'buscar'; viewBuscar(); window.scrollTo(0, state.scroll);
   alEntrar('#/buscar');
+}
+const memoria = new Map();
+async function recordado(clave, aviso, pedir) {
+  const x = memoria.get(clave);
+  if (x && Date.now() - x.en < 120000) return x.r;
+  const r = await conCarga(aviso, pedir());
+  if (!r.error) memoria.set(clave, { en: Date.now(), r });
+  return r;
 }
 async function iniciar(session) {
   if (session && !OK.test(session.user?.email || '')) {
