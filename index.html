@@ -384,12 +384,12 @@ dialog::backdrop{background:rgba(6,40,47,.6)}
   .grafico{gap:3px}
   .grafico span{writing-mode:vertical-rl;transform:rotate(180deg)}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}.trabajando i{animation:girar 2.4s linear infinite!important}}
 </style>
 </head>
 <body>
 <div class="aviso-celular"><img src="logo.png" width="190" height="64" alt="DAEM Galvarino"><h1>Este buscador no es para celular</h1><p>Ábrelo en un computador o en una tablet.</p></div>
-<div id="app"></div>
+<div id="app"><div class="trabajando" role="status"><i aria-hidden="true"></i><span>Abriendo el buscador</span></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
 <noscript><p style="padding:24px">Esta página necesita JavaScript.</p></noscript>
 <script type="module">
@@ -401,7 +401,11 @@ const sb = createClient('https://wkbcnkrgvrsgrbjlqscl.supabase.co', 'sb_publisha
 
 const OK = /@(edugalvarino\.cl|galvarinochile\.cl)$/i;
 const FUENTES = { cgr: 'Contraloría', pj: 'Poder Judicial', bcn: 'Ley Chile, BCN', dt: 'Dirección del Trabajo' };
-const DISPONIBLES = ['cgr', 'dt'];
+// Encender cuando la clave esté aprobada y la función "leychile" desplegada.
+const LEY_CHILE = false;
+// Encender para que Claude proponga consultas según lo revisado. Cada pedido tiene un costo pequeño.
+const IDEAS_IA = false;
+const DISPONIBLES = ['cgr', 'dt', ...(LEY_CHILE ? ['bcn'] : [])];
 const SITIOS = { cgr: 'https://www.contraloria.cl/web/cgr/buscar-jurisprudencia', pj: 'https://juris.pjud.cl/', bcn: 'https://www.bcn.cl/leychile/', dt: 'https://www.dt.gob.cl/legislacion/1624/' };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const TIPOS = [['E', 'E'], ['D', 'D'], ['OF', 'OF'], ['', 'Sin letra'], ['IN', 'IN']];
@@ -631,7 +635,7 @@ function activosHTML() {
 const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde 2015${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.`;
 // Dirección del Trabajo vive en Cloudflare. Sin dirección configurada, no aparece.
 const DT_URL = 'https://buscador-dt.daem-galvarino.workers.dev';
-const FUENTES_BUSQUEDA = [['todas', 'Todas'], ['cgr', 'Contraloría'], ['dt', 'Dirección del Trabajo']];
+const FUENTES_BUSQUEDA = [['todas', 'Todas'], ['cgr', 'Contraloría'], ['dt', 'Dirección del Trabajo'], ...(LEY_CHILE ? [['bcn', 'Ley Chile']] : [])];
 async function buscarDT() {
   const q = state.q;
   if (!DT_URL || !q) { state.dt = null; return; }
@@ -640,7 +644,7 @@ async function buscarDT() {
   let x;
   try {
     const { data } = await sb.auth.getSession();
-    const r = await fetch(DT_URL, { method: 'POST', headers: { authorization: `Bearer ${data.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ q }) });
+    const r = await conCarga('Buscando en la Dirección del Trabajo', fetch(DT_URL, { method: 'POST', headers: { authorization: `Bearer ${data.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ q }) }));
     x = r.ok ? await r.json() : { error: true };
   } catch { x = { error: true }; }
   if (state.q !== q) return;
@@ -654,6 +658,37 @@ function filaDT(r) {
     <p class="extracto">${esc(r.resumen)}</p><p class="materias">${esc(r.materia)}</p>
     <div class="pie"><a class="btn chico sec" href="${url(r.url)}" target="_blank" rel="noopener">Abrir en la Dirección del Trabajo<span class="oculto">, ${esc(r.numero)}</span></a>${r.pdf ? `<a class="btn chico sec" href="${url(r.pdf)}" target="_blank" rel="noopener">PDF<span class="oculto"> de ${esc(r.numero)}</span></a>` : ''}</div></article></li>`;
 }
+// Ley Chile se consulta solo cuando se pide: la clave tiene cupo diario y no se puede guardar nada.
+async function consultarBCN() {
+  const q = state.q;
+  state.bcn = { q, cargando: true }; refrescarResultados();
+  const { data, error } = await conCarga('Consultando Ley Chile', sb.functions.invoke('leychile', { body: { q } }));
+  const detalle = error ? await error.context?.json?.().catch(() => null) : null;
+  if (state.q !== q) return;
+  state.bcn = data?.resultados ? { q, ...data, cuando: new Date().toISOString() } : { q, error: detalle?.error || 'No se pudo consultar Ley Chile.' };
+  refrescarResultados();
+}
+function filaBCN(r) {
+  const [a, m, d] = (r.publicada || '').split('-');
+  const nombre = [r.tipo, r.numero].filter(Boolean).join(' ') || 'Norma';
+  return `<li><div class="fecha">${r.publicada ? `<b>${Number(d)} ${MESES[m - 1].slice(0, 3)}</b><span>${a}</span>` : '<span>Sin fecha</span>'}</div>
+    <article><div class="fila"><h3>${esc(nombre)}</h3><span class="insignia fuente">Ley Chile, BCN</span></div>
+    <p class="extracto">${esc(r.titulo)}</p>
+    <div class="pie"><a class="btn chico sec" href="${url(r.url)}" target="_blank" rel="noopener">Abrir en Ley Chile<span class="oculto">, ${esc(nombre)}</span></a></div></article></li>`;
+}
+function bcnHTML() {
+  const sola = state.fuente === 'bcn';
+  if (!LEY_CHILE || !state.q || (state.fuente && !sola && state.fuente !== 'todas') || (!sola && state.desplaz)) return '';
+  const x = state.bcn?.q === state.q ? state.bcn : null;
+  const boton = (t) => `<button type="button" class="btn chico sec" id="bcn">${t}</button>`;
+  let cuerpo;
+  if (!x) cuerpo = `<p class="pequeno">Consulta las normas en la Biblioteca del Congreso. Lo que escribiste se envía a la BCN. ${boton('Consultar Ley Chile')}</p>`;
+  else if (x.cargando) cuerpo = '<p class="pequeno" role="status">Consultando Ley Chile…</p>';
+  else if (x.error) cuerpo = `<p class="pequeno" role="alert">${esc(x.error)} ${boton('Reintentar')}</p>`;
+  else cuerpo = `<p class="pequeno" role="status">Fuente: Ley Chile, BCN. Consultado el ${esc(momento(x.cuando))}. ${x.resultados.length ? `Se muestran ${num(x.resultados.length)} normas. Los filtros de la izquierda no se aplican.` : 'No se encontraron normas con esas palabras.'}</p>
+    ${x.resultados.length ? `<ol class="lista">${x.resultados.map(filaBCN).join('')}</ol>` : ''}`;
+  return `<section class="dt" aria-label="Ley Chile">${cuerpo}</section>`;
+}
 function selectorFuenteHTML() {
   if (!DT_URL || !state.q) return '';
   return `<div class="segmento fuentes" role="group" aria-label="Fuente">${FUENTES_BUSQUEDA.map(([k, t]) => `<button type="button" data-fuente="${k}" aria-pressed="${(state.fuente || 'todas') === k}">${t}</button>`).join('')}</div>`;
@@ -661,7 +696,7 @@ function selectorFuenteHTML() {
 // En "Todas" se muestran los 3 mejores de la Dirección del Trabajo, sin mezclar puntajes entre bases.
 function dtHTML() {
   const x = state.dt, sola = state.fuente === 'dt';
-  if (!DT_URL || !state.q || state.fuente === 'cgr' || (!sola && state.desplaz)) return '';
+  if (!DT_URL || !state.q || state.fuente === 'cgr' || state.fuente === 'bcn' || (!sola && state.desplaz)) return '';
   if (!x || x.cargando) return '<p class="pequeno" role="status">Buscando en la Dirección del Trabajo…</p>';
   if (x.error) return '<p class="pequeno" role="alert">No se pudo buscar en la Dirección del Trabajo. Contraloría sí está disponible.</p>';
   if (!x.total) return sola ? '<div class="vacio"><h3>Sin resultados en la Dirección del Trabajo</h3><p>Incluye dictámenes desde 2015.</p></div>' : '';
@@ -670,12 +705,13 @@ function dtHTML() {
     <ol class="lista">${lista.map(filaDT).join('')}</ol>${x.total > lista.length && !sola ? `<p><button type="button" class="enlace" data-fuente="dt">Ver más de la Dirección del Trabajo</button></p>` : ''}</section>`;
 }
 function resultadosHTML() {
-  return activosHTML() + selectorFuenteHTML() + dtHTML() + (DT_URL && state.fuente === 'dt' ? '' : cuerpoResultados());
+  const soloOtra = state.q && (state.fuente === 'dt' || state.fuente === 'bcn');
+  return activosHTML() + selectorFuenteHTML() + dtHTML() + bcnHTML() + (soloOtra ? '' : cuerpoResultados());
 }
 function cuerpoResultados() {
   if (state.cargando && !state.res.length) return `<div class="vacio cargando" aria-label="Buscando">${'<span style="width:30%"></span><span></span><span style="width:80%;margin-bottom:28px"></span>'.repeat(3)}</div>`;
   if (state.error && !state.res.length) return `<div class="nota" role="alert">No se pudo buscar. Vuelve a intentarlo. Detalle: ${esc(state.error)}</div>`;
-  if (!state.buscado) return `${recientesHTML()}<div class="vacio"><h3>Escribe el problema como lo contarías</h3><p>La búsqueda recorre el texto completo de cada dictamen. Puedes partir por una de estas consultas:</p><div class="ejemplos">${EJEMPLOS.map((e) => `<button type="button" data-ejemplo="${esc(e)}">${icono(I.lupa, 16)}${esc(e)}</button>`).join('')}</div></div>`;
+  if (!state.buscado) return `${recientesHTML()}<div class="vacio"><h3>Escribe el problema como lo contarías</h3><p>La búsqueda recorre el texto completo de cada dictamen. Puedes partir por una de estas consultas:</p>${ejemplosHTML()}</div>`;
   if (!state.res.length) return `${sugerenciaHTML()}<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${cuantos() ? ' o quita algún filtro' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p><p>${coberturaTexto()}</p></div>`;
   const paginas = paginasHTML();
   return `${resumenHTML()}${sugerenciaHTML()}${paginas}<ol class="lista">${state.res.map(fila).join('')}</ol>${paginas}`;
@@ -753,6 +789,38 @@ function paginasHTML() {
 }
 const titulo = () => (state.buscado && !state.error && !(state.cargando && !state.res.length) ? `${num(state.total)} resultado${Number(state.total) === 1 ? '' : 's'}` : 'Resultados');
 
+const botonEjemplo = (e) => `<button type="button" data-ejemplo="${esc(e)}">${icono(I.lupa, 16)}${esc(e)}</button>`;
+// Las materias de los dictámenes que la persona abrió, sin repetir.
+const materiasVistas = () => [...new Set(leerVistos().flatMap((v) => entidades(v.descriptores || '').toLowerCase().split(',').map((x) => x.trim())).filter((x) => x.length > 2))];
+function ejemplosHTML() {
+  const materias = materiasVistas();
+  if (!materias.length) return `<div class="ejemplos">${EJEMPLOS.map(botonEjemplo).join('')}</div>`;
+  const ideas = state.ideas?.clave === materias.slice(0, 8).join('|') ? state.ideas.lista : [];
+  const propias = ideas.length
+    ? `<p class="pequeno">Ideas de Claude según lo que revisaste. Todas tienen resultados.</p><div class="ejemplos">${ideas.map(botonEjemplo).join('')}</div>`
+    : `<p class="pequeno">Según lo que revisaste:</p><div class="ejemplos">${materias.slice(0, 4).map((m) => `<button type="button" data-materia-vista="${esc(m)}">${icono(I.lupa, 16)}Dictámenes sobre ${esc(m)}</button>`).join('')}</div>`;
+  return `${propias}<p class="pequeno">Otras consultas:</p><div class="ejemplos">${EJEMPLOS.map(botonEjemplo).join('')}</div>`;
+}
+// Se envían solo las materias, nunca lo que la persona escribió. Cada idea se comprueba contra la base.
+async function cargarIdeas() {
+  if (!IDEAS_IA) return;
+  const materias = materiasVistas().slice(0, 8), clave = materias.join('|');
+  if (!clave || state.ideas?.clave === clave) return;
+  const guardado = `ideas:${state.session?.user?.id || ''}`;
+  try { const x = JSON.parse(localStorage.getItem(guardado)); if (x?.clave === clave) state.ideas = x; } catch { /* se piden de nuevo */ }
+  if (state.ideas?.clave !== clave) {
+    state.ideas = { clave, lista: [] };
+    const { data } = await sb.functions.invoke('reescribir', { body: { ideas: materias } });
+    if (!data?.ideas) return;
+    const probadas = await Promise.all(data.ideas.slice(0, 6).map(async (q) => {
+      const r = await sb.rpc('buscar_con_filtros', { q, lim: 1 });
+      return r.data?.length ? q : null;
+    }));
+    state.ideas = { clave, lista: probadas.filter(Boolean).slice(0, 4) };
+    if (state.ideas.lista.length) localStorage.setItem(guardado, JSON.stringify(state.ideas));
+  }
+  if (ruta === 'buscar' && !state.buscado) refrescarResultados();
+}
 function recientesHTML() {
   const vistos = leerVistos();
   if (!vistos.length) return '';
@@ -870,6 +938,7 @@ function viewBuscar() {
   enlazarFiltros(); enlazarLista(); enlazarMarcados();
   cargarResumen();
   cargarParecidos();
+  cargarIdeas();
   cargarTodasMaterias();
 }
 function lanzar(q) {
@@ -956,6 +1025,7 @@ function enlazarLista() {
   const l = $('#lst'); if (!l) return;
   const ri = $('#ri', l); if (ri) ri.onclick = resumir;
   $$('[data-fuente]', l).forEach((b) => (b.onclick = () => { state.fuente = b.dataset.fuente; refrescarResultados(); }));
+  const bcn = $('#bcn', l); if (bcn) bcn.onclick = consultarBCN;
   $$('[data-niveles]', l).forEach((b) => (b.onclick = () => { state.niveles = b.dataset.niveles; refrescarResultados(); }));
   const ia = $('#ia', l); if (ia) ia.onclick = sugerirTerminos;
   const usar = $('#ia-usar', l); if (usar) usar.onclick = () => { $('#q').value = state.sug.consulta; lanzar(state.sug.consulta); };
@@ -963,6 +1033,10 @@ function enlazarLista() {
     const f = state.sel, c = b.dataset.fuera;
     if (c === 'frase' || c === 'sin') f[c] = '';
     else f[c] = f[c].filter((v) => String(v) !== b.dataset.valor);
+    cambiarFiltro();
+  }));
+  $$('[data-materia-vista]', l).forEach((b) => (b.onclick = () => {
+    if (!state.sel.materias.includes(b.dataset.materiaVista)) state.sel.materias.push(b.dataset.materiaVista);
     cambiarFiltro();
   }));
   $$('[data-ejemplo]', l).forEach((b) => (b.onclick = () => { $('#q').value = b.dataset.ejemplo; lanzar(b.dataset.ejemplo); }));
@@ -1028,7 +1102,7 @@ const citaDe = (m) => `Dictamen ${m.numero}, ${fcorta(m.fecha)}. Contraloría Ge
 
 async function ladoALado() {
   const ids = state.marks.slice(0, 3).map((m) => m.id);
-  const { data, error } = await sb.from('documentos').select('id,numero,fecha,texto,url_original').in('id', ids);
+  const { data, error } = await conCarga('Abriendo los dictámenes marcados', sb.from('documentos').select('id,numero,fecha,texto,url_original').in('id', ids));
   if (error || !data?.length) return avisar('No se pudieron abrir los dictámenes marcados');
   dialogo(`<div class="encabezado" style="margin:0"><h2>Comparar lado a lado</h2><button class="btn chico sec" data-cerrar>Cerrar</button></div>
     <div class="comparar">${data.map((d) => `<section tabindex="0" aria-label="Dictamen ${esc(d.numero)}"><span class="insignia fuente">Contraloría</span><h3>Dictamen ${esc(d.numero)}, ${esc(fcorta(d.fecha))}</h3><a href="${url(d.url_original)}" target="_blank" rel="noopener">Abrir original</a><div class="texto">${esc(legible(d.texto)) || 'La fuente no publica el texto.'}</div></section>`).join('')}</div>
@@ -1095,7 +1169,7 @@ async function viewDoc(id) {
   $('#ct').onclick = () => copiar(citaDe({ numero: d.numero, fecha: d.fecha, url: d.url_original }), 'Cita copiada');
   $('#sg').onclick = async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
-    const { error: er } = sigo ? await sb.from('seguimientos').delete().eq('documento_id', id) : await sb.from('seguimientos').insert({ documento_id: id });
+    const { error: er } = sigo ? await conCarga('Guardando', sb.from('seguimientos').delete().eq('documento_id', id)) : await conCarga('Guardando', sb.from('seguimientos').insert({ documento_id: id }));
     b.disabled = false;
     if (er) return avisar('No se pudo cambiar el seguimiento');
     sigo = !sigo; b.textContent = sigo ? 'Dejar de seguir' : 'Seguir'; b.setAttribute('aria-pressed', sigo);
@@ -1108,7 +1182,7 @@ async function viewDoc(id) {
   $('#gn').onclick = async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
     const campo = $('#nt'), nota = campo.value, caja = $('#nr');
-    const { error: er } = await sb.from('notas').upsert({ documento_id: id, texto: nota }, { onConflict: 'usuario,documento_id' });
+    const { error: er } = await conCarga('Guardando la nota', sb.from('notas').upsert({ documento_id: id, texto: nota }, { onConflict: 'usuario,documento_id' }));
     b.disabled = false;
     if (!er) { guardada = nota; if (campo.value === nota) localStorage.removeItem(claveBorrador); }
     caja.innerHTML = `<div class="nota ${er ? '' : 'bien'}">${er ? 'No se pudo guardar. Detalle: ' + esc(er.message) : 'Nota guardada.'}</div>`;
@@ -1200,7 +1274,7 @@ async function viewMios(filtro = 'todos') {
   const ids = [...grupos[filtro][1]];
   let docs = [];
   if (ids.length) {
-    const { data, error } = await sb.from('documentos').select('id,numero,fecha,descriptores').in('id', ids.slice(0, 200)).order('fecha', { ascending: false });
+    const { data, error } = await conCarga('Cargando tus dictámenes', sb.from('documentos').select('id,numero,fecha,descriptores').in('id', ids.slice(0, 200)).order('fecha', { ascending: false }));
     if (mio !== turno) return;
     if (error) return pintar('m', `<div class="ancho estado pagina">${cabeza}${falla(error)}</div>`);
     docs = data;
@@ -1217,7 +1291,7 @@ function queHay() {
   if (!r?.por_anio?.length) return '';
   const actual = r.por_anio.filter((x) => x.anio != null).at(-1);
   return `<div class="hay"><div><b>${num(actual.n)}</b><span>dictámenes de ${actual.anio}</span></div><div><b>${esc(fcorta(r.mas_reciente))}</b><span>fecha del más reciente</span></div><div><b>${esc(fcorta(r.ultima_descarga))}</b><span>última actualización</span></div></div>
-    <div class="nota falta"><b>Lo que todavía no está:</b> dictámenes anteriores a 2015, y las fuentes Poder Judicial y Ley Chile de la BCN. Si no encuentras algo de esos, búscalo en su sitio oficial.</div>`;
+    <div class="nota falta"><b>Lo que todavía no está:</b> dictámenes anteriores a 2015, y ${LEY_CHILE ? 'la fuente Poder Judicial' : 'las fuentes Poder Judicial y Ley Chile de la BCN'}. Si no encuentras algo de esos, búscalo en su sitio oficial.</div>`;
 }
 
 async function viewNovedades(materia = '') {
@@ -1252,7 +1326,7 @@ function viewAyuda() {
     <h2>Cómo buscar</h2><ul><li>Escribe el problema con tus palabras. Todas deben aparecer en el dictamen.</li><li>Usa comillas para una frase exacta, por ejemplo "feriado legal".</li><li>Pon un guion delante de una palabra para excluirla.</li><li>Combina la búsqueda con los filtros de materia, año, mes y tipo de número.</li></ul>
     <h2>Qué es la coincidencia</h2><p>Indica qué tanto se parece el dictamen a lo que escribiste, comparado solo por las palabras. Se compara con el mejor resultado de la misma búsqueda: alta desde 70 % de ese resultado, media desde 40 % y baja bajo eso. También se buscan palabras equivalentes, como profesor y docente. No dice si el dictamen resuelve tu caso ni si sigue vigente.</p>
     <h2>Guardar y anotar</h2><p>Dentro de un dictamen puedes escribir una nota que solo ves tú o presionar Seguir. Todo queda en Mis dictámenes. Todo queda en tu cuenta: lo encuentras desde cualquier computador.</p>
-    <h2>Qué contiene</h2><p>Todos los dictámenes generales y municipales de la Contraloría General de la República desde 2015, de cualquier tema y no solo de educación. Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
+    <h2>Qué contiene</h2><p>Todos los dictámenes generales y municipales de la Contraloría General de la República desde 2015, de cualquier tema y no solo de educación. ${LEY_CHILE ? 'Además puedes consultar normas en Ley Chile, de la BCN: se piden en el momento y no se guardan.' : ''} Antes de usar uno en un documento, abre el original en la Contraloría y revisa que no haya sido modificado por uno posterior.</p></div>`);
 }
 
 // Todo el cuadro de un dictamen abre su ficha, salvo botones, enlaces o texto seleccionado.
@@ -1283,7 +1357,7 @@ async function iniciar(session) {
   if (!session) cerrarSesion();
   state.session = session;
   // El servidor decide quién ve el estado del sistema; aquí solo se muestra u oculta el menú.
-  if (session) { avisoAcceso = null; state.revisor = (await sb.rpc('es_revisor')).data === true; await conCarga('Entrando', cargarMarcas()); }
+  if (session) { avisoAcceso = null; state.revisor = (await conCarga('Entrando', sb.rpc('es_revisor'))).data === true; await conCarga('Entrando', cargarMarcas()); }
   route();
 }
 // La lupa del menú y el logo vuelven al inicio limpio. "Volver a los resultados" sí conserva la búsqueda.
