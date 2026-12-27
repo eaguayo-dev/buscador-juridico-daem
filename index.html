@@ -445,6 +445,13 @@ dialog::backdrop{background:rgba(6,40,47,.6)}
 .lateral h2{margin-bottom:12px}
 /* Un solo indicador de carga: mientras está la caja del centro, las barras grises quedan ocultas. */
 body:has(.trabajando:not([hidden])) .cargando{visibility:hidden}
+.calendario{grid-template-rows:16px repeat(7,12px)}
+.calendario li.mes{background:none;height:16px;font-size:11px;line-height:14px;white-space:nowrap;overflow:visible;color:#3F5A60}
+.calendario li.futuro{background:none;box-shadow:inset 0 0 0 1px #D5E3E9}
+.calendario.grande{grid-template-rows:18px repeat(7,22px);grid-auto-columns:22px;gap:4px}
+.calendario.grande li:not(.mes){width:22px;height:22px;border-radius:3px}
+.calendario.grande li.mes{font-size:13px}
+.anio{font-weight:700;font-size:14px;margin:2px 0 12px}
 </style>
 </head>
 <body>
@@ -540,20 +547,34 @@ function anotarDia(tipo) {
   try { localStorage.setItem(claveDias(), JSON.stringify(d)); } catch (_) {}
 }
 // Cuadros por día, como un calendario: más color es más uso. Los números van escritos.
+// Un cuadro por año, desde que existe el buscador; el año actual va primero.
+const INICIO = '2026-12-16';
 function calendarioHTML(dias) {
-  const semanas = 26, hoy = new Date(`${hoyChile()}T12:00:00Z`), fin = hoy.getTime();
-  const lunes = (hoy.getUTCDay() + 6) % 7, primero = fin - ((semanas - 1) * 7 + lunes) * 864e5;
-  const celdas = [];
-  let usados = 0, total = 0, mejor = null;
-  for (let t = primero; t <= fin; t += 864e5) {
-    const dia = new Date(t).toISOString().slice(0, 10), n = Number(dias[dia]) || 0;
-    if (n) { usados++; total += n; if (!mejor || n > mejor[1]) mejor = [dia, n]; }
-    const nivel = !n ? 0 : n < 3 ? 1 : n < 8 ? 2 : n < 20 ? 3 : 4;
-    celdas.push(`<li class="n${nivel}" title="${fcorta(dia)}: ${n} ${n === 1 ? 'acción' : 'acciones'}"></li>`);
-  }
-  return `<p><b>${usados}</b> ${usados === 1 ? 'día' : 'días'} con uso y <b>${num(total)}</b> ${total === 1 ? 'acción' : 'acciones'} ${Object.keys(dias).some((d) => d < new Date(primero).toISOString().slice(0, 10)) ? 'en los últimos 6 meses' : 'desde el inicio'}.${mejor ? ` El día más usado fue el ${fcorta(mejor[0])}, con ${mejor[1]}.` : ''}</p>
-    <ul class="calendario" aria-hidden="true">${celdas.join('')}</ul>
-    <p class="leyenda">Menos <i></i><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i> Más</p>`;
+  const hoy = hoyChile(), MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const anios = [];
+  for (let y = Number(hoy.slice(0, 4)); y >= Number(INICIO.slice(0, 4)); y--) anios.push(y);
+  const bloques = anios.map((y) => {
+    const desde = `${y}-01-01` < INICIO ? INICIO : `${y}-01-01`;
+    const inicio = Date.parse(`${desde}T12:00:00Z`), fin = Date.parse(`${y}-12-31T12:00:00Z`);
+    const primero = inicio - ((new Date(inicio).getUTCDay() + 6) % 7) * 864e5;
+    const celdas = [];
+    let usados = 0, total = 0, semanas = 0, mesPuesto = -1;
+    for (let lunes = primero; lunes <= fin; lunes += 7 * 864e5, semanas++) {
+      const ultimo = new Date(Math.min(lunes + 6 * 864e5, fin)).getUTCMonth();
+      celdas.push(`<li class="mes">${ultimo !== mesPuesto ? MES[ultimo] : ''}</li>`);
+      mesPuesto = ultimo;
+      for (let i = 0; i < 7; i++) {
+        const t = lunes + i * 864e5, dia = new Date(t).toISOString().slice(0, 10), n = Number(dias[dia]) || 0;
+        if (t < inicio || t > fin) { celdas.push('<li class="antes"></li>'); continue; }
+        if (n) { usados++; total += n; }
+        const nivel = !n ? 0 : n < 3 ? 1 : n < 8 ? 2 : n < 20 ? 3 : 4;
+        celdas.push(dia > hoy ? '<li class="futuro"></li>' : `<li class="n${nivel}" title="${fcorta(dia)}: ${n} ${n === 1 ? 'acción' : 'acciones'}"></li>`);
+      }
+    }
+    return `<p><b>${usados}</b> ${usados === 1 ? 'día' : 'días'} con uso y <b>${num(total)}</b> ${total === 1 ? 'acción' : 'acciones'} ${desde === INICIO ? `desde el ${fcorta(INICIO)}` : `en ${y}`}.</p>
+      <ul class="calendario${semanas < 15 ? ' grande' : ''}" aria-hidden="true">${celdas.join('')}</ul><p class="anio">Año ${y}</p>`;
+  });
+  return `${bloques.join('')}<p class="leyenda">Menos <i></i><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i> Más</p>`;
 }
 const registrarUso = (tipo, doc = null) => (anotarDia(tipo), sb.rpc('registrar_uso', { p_tipo: tipo, p_doc: doc }).then(() => {}, () => {}));
 // Una búsqueda cuenta cuando queda quieta unos segundos: así no se suma cada letra escrita.
@@ -1352,13 +1373,13 @@ async function relacionados(id, descriptores, mio) {
 
 /* ---------- Estado del sistema ---------- */
 function miActividadHTML() {
-  const t = misTipos(), primero = Object.keys(misDias()).sort()[0];
+  const t = misTipos();
   const cifra = (n, texto) => `<div><b>${num(n || 0)}</b><span>${texto}</span></div>`;
-  return `<section class="panel"><h2>Mi uso${primero ? ` desde el ${fcorta(primero)}` : ''}</h2>
+  return `<section class="panel"><h2>Mi uso</h2>
     <div class="hay" style="margin:0 0 16px">${cifra(t.busqueda, 'búsquedas')}${cifra(t.abrir, 'dictámenes abiertos')}</div>
     ${calendarioHTML(misDias())}<p class="pequeno">Se cuenta en este computador y solo tú lo ves.</p></section>`;
 }
-const incompletoHTML = () => (incompletos().length ? `<div class="nota falta" role="status" style="margin-top:24px">${avisoIncompleto()}</div>` : '');
+const incompletoHTML = () => (incompletos().length ? `<div class="nota falta" role="status" style="margin:24px 0">${avisoIncompleto()}</div>` : '');
 // Lo que ve quien no administra: cuánto hay guardado y su propio uso.
 async function viewMiUso() {
   const mio = turno;
