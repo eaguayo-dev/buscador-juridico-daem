@@ -84,6 +84,8 @@ html{scroll-padding-top:var(--alto-barra,77px)}
 @media(min-width:921px){
   /* Los filtros quedan a la vista mientras se recorren los resultados. */
   .lateral{position:sticky;top:var(--alto-barra,77px);max-height:calc(100vh - var(--alto-barra,77px));overflow-y:auto;scrollbar-width:thin;margin:-16px -4px 0;padding:16px 4px}
+  /* La columna llega hasta el borde de la pantalla: la rueda la mueve en toda la parte izquierda. */
+  .lateral{--margen:calc(max(0px,(100vw - 1200px) / 2) + 32px);margin-left:calc(-1 * var(--margen));padding-left:var(--margen)}
   .lateral>*{flex:none}
   .menu a:hover::after,.menu a:focus-visible::after{content:attr(data-nombre);position:absolute;top:calc(100% - 8px);left:50%;transform:translateX(-50%);z-index:20;white-space:nowrap;padding:6px 10px;border-radius:6px;background:var(--negro);color:var(--blanco);font-size:13px;font-weight:500}
 }
@@ -128,7 +130,10 @@ html{scroll-padding-top:var(--alto-barra,77px)}
 .lateral .limpiar{align-self:flex-start}
 .lateral h2{font-size:15px;margin-bottom:10px}
 .fuentes{list-style:none;margin:0;padding:0;background:var(--blanco);border:1px solid var(--linea);border-radius:10px}
-.fuentes li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;font-size:15px}
+.fuentes li{font-size:15px}
+.fuentes a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;color:inherit;text-decoration:none}
+.fuentes .marcador>span{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--borde)}
+.fuentes a:hover .marcador>span{text-decoration-color:currentColor}
 .fuentes li+li{border-top:1px solid var(--linea)}
 .fuentes li.activa{font-weight:700}
 .marcador{display:inline-flex;align-items:center;gap:10px}
@@ -372,7 +377,8 @@ dialog::backdrop{background:rgba(6,40,47,.6)}
   .fecha b,.fecha span{font-size:14px}
   .panel{padding:18px 14px}
   .fuentes{display:flex;flex-wrap:wrap;gap:8px;background:none;border:0}
-  .fuentes li,.fuentes li+li{background:var(--blanco);border:1px solid var(--linea);border-radius:8px;padding:6px 10px;font-size:14px}
+  .fuentes li,.fuentes li+li{background:var(--blanco);border:1px solid var(--linea);border-radius:8px;font-size:14px}
+  .fuentes a{padding:6px 10px}
   .cifras div{padding:14px 16px}
   .cifras b{font-size:21px;white-space:nowrap}
   .grafico{gap:3px}
@@ -395,7 +401,8 @@ const sb = createClient('https://wkbcnkrgvrsgrbjlqscl.supabase.co', 'sb_publisha
 
 const OK = /@(edugalvarino\.cl|galvarinochile\.cl)$/i;
 const FUENTES = { cgr: 'Contraloría', pj: 'Poder Judicial', bcn: 'Ley Chile, BCN', dt: 'Dirección del Trabajo' };
-const DISPONIBLES = ['cgr'];
+const DISPONIBLES = ['cgr', 'dt'];
+const SITIOS = { cgr: 'https://www.contraloria.cl/web/cgr/buscar-jurisprudencia', pj: 'https://juris.pjud.cl/', bcn: 'https://www.bcn.cl/leychile/', dt: 'https://www.dt.gob.cl/legislacion/1624/' };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const TIPOS = [['E', 'E'], ['D', 'D'], ['OF', 'OF'], ['', 'Sin letra'], ['IN', 'IN']];
 const CANTIDADES = [5, 10, 25, 50, 100];
@@ -588,7 +595,7 @@ function panelHTML() {
   return `<button type="button" class="btn sec abrir-filtros" id="af" aria-expanded="${state.abiertos}">Filtros${n ? ` (${n})` : ''}</button>
     <button type="button" class="enlace limpiar" id="lf" ${n ? '' : 'style="visibility:hidden"'}>Quitar todos los filtros</button>
     <div class="filtros ${state.abiertos ? 'abiertos' : ''}">${filtrosHTML()}
-    <div><h2>Fuentes</h2><ul class="fuentes">${Object.entries(FUENTES).map(([k, t]) => `<li class="${DISPONIBLES.includes(k) ? 'activa' : ''}"><span class="marcador"><i aria-hidden="true"></i>${t}</span>${DISPONIBLES.includes(k) ? '' : '<span class="insignia">Pronto</span>'}</li>`).join('')}</ul></div></div>`;
+    <div><h2>Fuentes</h2><ul class="fuentes">${Object.entries(FUENTES).map(([k, t]) => `<li class="${DISPONIBLES.includes(k) ? 'activa' : ''}"><a href="${SITIOS[k]}" target="_blank" rel="noopener" title="Abrir el sitio oficial de ${t}"><span class="marcador"><i aria-hidden="true"></i><span>${t}</span></span>${DISPONIBLES.includes(k) ? '' : '<span class="insignia">Pronto</span>'}</a></li>`).join('')}</ul></div></div>`;
 }
 function marcadosHTML() {
   const n = state.marks.length;
@@ -1210,7 +1217,7 @@ function queHay() {
   if (!r?.por_anio?.length) return '';
   const actual = r.por_anio.filter((x) => x.anio != null).at(-1);
   return `<div class="hay"><div><b>${num(actual.n)}</b><span>dictámenes de ${actual.anio}</span></div><div><b>${esc(fcorta(r.mas_reciente))}</b><span>fecha del más reciente</span></div><div><b>${esc(fcorta(r.ultima_descarga))}</b><span>última actualización</span></div></div>
-    <div class="nota falta"><b>Lo que todavía no está:</b> dictámenes anteriores a 2015, y las fuentes Poder Judicial, Ley Chile de la BCN y Dirección del Trabajo. Si no encuentras algo de esos, búscalo en su sitio oficial.</div>`;
+    <div class="nota falta"><b>Lo que todavía no está:</b> dictámenes anteriores a 2015, y las fuentes Poder Judicial y Ley Chile de la BCN. Si no encuentras algo de esos, búscalo en su sitio oficial.</div>`;
 }
 
 async function viewNovedades(materia = '') {
