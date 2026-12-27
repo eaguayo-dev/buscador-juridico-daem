@@ -616,6 +616,14 @@ body:has(.aviso-datos) .piepagina{padding-bottom:104px}
 .piepagina .enlace{display:inline-flex;align-items:center;min-height:32px}
 .piepagina p+p{margin-top:2px}
 @media print{.piepagina{display:none!important}}
+@media (min-width:921px) and (max-width:1180px){
+  .barra .ancho{gap:10px}
+  .barra .marca img{width:110px;height:auto}
+  .barra .menu{gap:0}
+  .barra .menu a{padding-left:8px;padding-right:8px}
+  .barra .inicial{display:none}
+  .barra .cuenta{gap:8px}
+}
 </style>
 </head>
 <body>
@@ -814,7 +822,7 @@ function barra(activa) {
   const e = state.session?.user?.email || '';
   const item = (h, t, k, p) => `<a href="${h}" data-nombre="${t}" aria-label="${t}" ${activa === k ? 'aria-current="page"' : ''}>${icono(p, 22)}<span aria-hidden="true">${t}</span></a>`;
   return `<header class="barra"><div class="ancho"><a class="marca" href="#/buscar" aria-label="Ir al inicio">${logo(150)}</a>
-    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Guardados', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/estado', state.revisor ? 'Estado del sistema' : 'Mi uso', 'e', I.estado)}</nav>
+    <nav class="menu" aria-label="Principal">${item('#/buscar', 'Buscar', 'b', I.lupa)}${item('#/mios', 'Guardados', 'm', I.guardado)}${item('#/novedades', 'Novedades', 'n', I.campana)}${item('#/estado', state.revisor ? 'Estado del sistema' : 'Mi uso', 'e', I.estado)}${item('#/ayuda', 'Ayuda', 'a', I.ayuda)}</nav>
     <form class="buscador-barra" role="search" hidden><label for="qb" class="oculto">Consulta</label><input id="qb" placeholder="Buscar" autocomplete="off" enterkeyhint="search"><button type="submit" class="btn chico" aria-label="Buscar">${icono(I.lupa, 18)}</button></form>
     <div class="cuenta">${aparienciaHTML()}<span class="inicial" aria-hidden="true">${esc(e.slice(0, 2).toUpperCase())}</span><span class="correo">${esc(e)}</span><button class="enlace" id="salir">Salir</button></div></div></header>`;
 }
@@ -948,7 +956,7 @@ function viewLogin() {
   $('#google').onclick = async () => {
     const b = $('#google'); b.disabled = true; $('span', b).textContent = 'Abriendo Google';
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin, queryParams: { prompt: 'select_account' } } });
-    if (error) { avisoAcceso = 'No se pudo abrir Google. Inténtalo de nuevo. Detalle: ' + error.message; viewLogin(); }
+    if (error) { avisoAcceso = 'No se pudo abrir Google. Inténtalo de nuevo.'; console.error(error.message); viewLogin(); }
   };
   actualizarEntrada();
 }
@@ -1165,10 +1173,6 @@ function bcnHTML() {
     ${x.resultados.length ? `<ol class="lista">${x.resultados.map(filaBCN).join('')}</ol>` : ''}`;
   return `<section class="dt" aria-label="Ley Chile">${cuerpo}</section>`;
 }
-function selectorFuenteHTML() {
-  if (!DT_URL || !state.q) return '';
-  return `<div class="segmento fuentes" role="group" aria-label="Fuente">${FUENTES_BUSQUEDA.map(([k, t]) => `<button type="button" data-fuente="${k}" aria-pressed="${(state.fuente || 'todas') === k}">${t}</button>`).join('')}</div>`;
-}
 // En "Todas" se muestran los 3 mejores de la Dirección del Trabajo, sin mezclar puntajes entre bases.
 function dtHTML() {
   const x = state.dt, sola = state.fuente === 'dt';
@@ -1180,14 +1184,22 @@ function dtHTML() {
   return `<section class="dt" aria-label="Dirección del Trabajo"><p class="pequeno">Dirección del Trabajo, desde 2015: ${num(x.total)} resultado${x.total === 1 ? '' : 's'}. Los filtros de la izquierda solo aplican a Contraloría.</p>
     <ol class="lista">${lista.map(filaDT).join('')}</ol>${x.total > lista.length && !sola ? `<p><button type="button" class="enlace" data-fuente="dt">Ver más de la Dirección del Trabajo</button></p>` : ''}</section>`;
 }
+function falloHTML(texto, detalle) {
+  console.error(detalle);
+  return `<div class="nota" role="alert">${texto} <button type="button" class="enlace" data-reintentar>Reintentar</button></div>`;
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-reintentar]')) return;
+  if (ruta === 'buscar') actualizar(); else route();
+});
 function resultadosHTML() {
   const soloOtra = state.q && (state.fuente === 'dt' || state.fuente === 'bcn');
   if (state.fuente === 'dt' && !state.q) return activosHTML() + '<div class="vacio"><h3>Escribe qué buscar</h3><p>Los dictámenes de la Dirección del Trabajo aparecen cuando escribes en el buscador.</p></div>';
-  return activosHTML() + selectorFuenteHTML() + dtHTML() + bcnHTML() + (soloOtra ? '' : cuerpoResultados());
+  return activosHTML() + dtHTML() + bcnHTML() + (soloOtra ? '' : cuerpoResultados());
 }
 function cuerpoResultados() {
   if (state.cargando && !state.res.length) return `<div class="vacio cargando" aria-label="Buscando">${'<span style="width:30%"></span><span></span><span style="width:80%;margin-bottom:28px"></span>'.repeat(3)}</div>`;
-  if (state.error && !state.res.length) return `<div class="nota" role="alert">No se pudo buscar. Vuelve a intentarlo. Detalle: ${esc(state.error)}</div>`;
+  if (state.error && !state.res.length) return falloHTML('No se pudo buscar. Revisa tu conexión a internet.', state.error);
   if (!state.buscado) return `${recientesHTML()}<div class="vacio"><h3>Escribe el problema como lo contarías</h3><p>La búsqueda recorre el texto completo de cada dictamen. Puedes partir por una de estas consultas:</p>${ejemplosHTML()}</div>`;
   if (!state.res.length) return `${sugerenciaHTML()}<div class="vacio"><h3>Ningún dictamen coincide</h3><p>Prueba con menos palabras${cuantos() ? ' o quita algún filtro' : ''}. Todas las palabras que escribas deben aparecer en el dictamen.</p><p>${coberturaTexto()}</p></div>`;
   const paginas = paginasHTML();
@@ -1482,6 +1494,7 @@ function refrescarResultados() {
   $('#cnt').textContent = titulo();
   $('.encabezado').classList.toggle('sin-resultados', sinBuscar());
   l.innerHTML = resultadosHTML(); enlazarLista();
+  anotarDireccion();
   $$('input[name=fuente]').forEach((x) => (x.checked = x.value === (state.fuente || 'todas')));
 }
 function refrescarMarcas() {
@@ -1635,7 +1648,7 @@ async function viewDoc(id) {
   pintar('b', `<div class="ancho estado"><div class="vacio cargando" aria-label="Cargando dictamen"><span style="width:30%"></span><span></span><span style="width:70%"></span></div></div>`);
   const { data: d, error } = await conCarga('Abriendo el dictamen', sb.from('documentos').select('numero,fecha,estado,descriptores,url_original,texto,texto_sha256,descargado_en,largo_fuente').eq('id', id).maybeSingle());
   if (mio !== turno) return;
-  if (error || !d) return pintar('b', `<div class="ancho estado">${volver}<div class="nota" role="alert">${error ? 'No se pudo abrir el dictamen. Detalle: ' + esc(error.message) : 'Ese dictamen no existe o no está disponible para tu cuenta.'}</div></div>`);
+  if (error || !d) return pintar('b', `<div class="ancho estado">${volver}${error ? falloHTML('No se pudo abrir el dictamen. Revisa tu conexión a internet.', error.message) : '<div class="nota" role="alert">Ese dictamen no existe o no está disponible para tu cuenta.</div>'}</div>`);
   const [rn, rs] = await Promise.all([
     sb.from('notas').select('texto').eq('documento_id', id).maybeSingle(),
     sb.from('seguimientos').select('documento_id').eq('documento_id', id).maybeSingle(),
@@ -1725,7 +1738,8 @@ async function viewDoc(id) {
     const { error: er } = await conCarga('Guardando la nota', sb.from('notas').upsert({ documento_id: id, texto: nota }, { onConflict: 'usuario,documento_id' }));
     b.disabled = false;
     if (!er) { guardada = nota; if (campo.value === nota) localStorage.removeItem(claveBorrador); }
-    caja.innerHTML = `<div class="nota ${er ? '' : 'bien'}">${er ? 'No se pudo guardar. Detalle: ' + esc(er.message) : 'Nota guardada.'}</div>`;
+    caja.innerHTML = `<div class="nota ${er ? '' : 'bien'}">${er ? 'No se pudo guardar. Tu texto sigue aquí: presiona Guardar nota otra vez.' : 'Nota guardada.'}</div>`;
+    if (er) console.error(er.message);
   };
 }
 
@@ -1808,7 +1822,7 @@ async function viewEstado() {
   pintar('e', `<div class="ancho estado">${cabeza}<div class="panel cargando" style="margin-top:24px" aria-label="Cargando"><span></span><span style="width:60%"></span></div></div>`);
   const { data: r, error } = await recordado('estado', 'Leyendo el estado del sistema', () => sb.rpc('resumen_estado'));
   if (mio !== turno) return;
-  if (error || !r) return pintar('e', `<div class="ancho estado">${cabeza}<div class="nota" role="alert" style="margin-top:24px">No se pudo leer el estado. Detalle: ${esc(error?.message || 'sin datos')}</div></div>`);
+  if (error || !r) return pintar('e', `<div class="ancho estado">${cabeza}${falloHTML('No se pudo leer el estado.', error?.message || 'sin datos')}</div>`);
   state.resumen = r;
   const uso = await recordado('uso', 'Leyendo el uso', () => sb.rpc('resumen_uso', { p_dias: 3650 }));
   if (mio !== turno) return;
@@ -1861,7 +1875,7 @@ const tarjeta = (d, extra = '') => {
   return `<li><div class="fecha">${d.fecha ? `<b>${Number(dia)} ${MESES[m - 1].slice(0, 3)}</b><span>${a}</span>` : '<span>Sin fecha</span>'}</div>
     <article><h3><a href="#/doc/${esc(d.id)}">Dictamen ${esc(d.numero)}</a></h3>${extra}${d.descriptores ? `<p class="materias">${esc(entidades(d.descriptores))}</p>` : ''}</article></li>`;
 };
-const falla = (e) => `<div class="nota" role="alert" style="margin-top:20px">No se pudo cargar. Detalle: ${esc(e.message)}</div>`;
+const falla = (e) => falloHTML('No se pudo cargar. Revisa tu conexión a internet.', e.message);
 
 async function viewMios(filtro = 'todos') {
   const mio = turno;
@@ -2064,6 +2078,33 @@ document.body.appendChild(arriba);
 addEventListener('scroll', () => { arriba.hidden = !state.session || window.scrollY < 600; }, { passive: true });
 
 /* ---------- Rutas ---------- */
+// Lo buscado va después del # de la dirección, que no viaja al servidor.
+function direccion() {
+  const p = new URLSearchParams(), f = state.sel;
+  if (state.q) p.set('q', state.q);
+  if (state.fuente && state.fuente !== 'todas') p.set('fuente', state.fuente);
+  for (const k of ['anios', 'meses', 'tipos', 'materias', 'mios']) if (f[k].length) p.set(k, f[k].join('|'));
+  for (const k of ['frase', 'sin']) if (f[k]) p.set(k, f[k]);
+  if (f.anios.length && f.modo === 'rango') p.set('modo', f.modo);
+  const t = p.toString();
+  return '#/buscar' + (t ? '?' + t : '');
+}
+function anotarDireccion() {
+  if (ruta === 'buscar' && location.hash !== direccion()) history.replaceState(history.state, '', direccion());
+}
+// Una dirección puede venir de un enlace ajeno: solo entran valores con forma conocida.
+function leerDireccion(h) {
+  const p = new URLSearchParams(h.slice(h.indexOf('?') + 1)), sel = inicial().sel;
+  const texto = (k) => (p.get(k) || '').slice(0, 200);
+  const lista = (k) => texto(k).split('|').filter((x) => x && !/[<>"&\\]/.test(x));
+  sel.anios = lista('anios').map(Number).filter((n) => Number.isInteger(n) && n > 1900 && n < 2200);
+  sel.meses = lista('meses').map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 12);
+  for (const k of ['tipos', 'materias', 'mios']) sel[k] = lista(k);
+  for (const k of ['frase', 'sin']) sel[k] = texto(k);
+  if (['sueltos', 'rango'].includes(p.get('modo'))) sel.modo = p.get('modo');
+  const fuente = FUENTES_BUSQUEDA.some(([k]) => k === p.get('fuente')) ? p.get('fuente') : '';
+  return { q: texto('q').trim(), fuente, sel };
+}
 let ruta = '';
 function route() {
   turno++;
@@ -2075,7 +2116,10 @@ function route() {
   if (h.startsWith('#/doc/')) { ruta = 'doc'; window.scrollTo(0, 0); return viewDoc(decodeURIComponent(h.slice(6))); }
   const secciones = { '#/mios': viewMios, '#/novedades': viewNovedades, '#/ayuda': viewAyuda, '#/estado': state.revisor ? viewEstado : viewMiUso };
   if (secciones[h]) { ruta = h; window.scrollTo(0, 0); const t = turno; return Promise.resolve(secciones[h]()).then(() => { if (t === turno) alEntrar(h); }); }
+  let pedida = false;
+  if (h.startsWith('#/buscar?') && h !== direccion()) { Object.assign(state, leerDireccion(h), { scroll: 0, res: [], buscado: false }); pedida = true; }
   ruta = 'buscar'; viewBuscar(); window.scrollTo(0, state.scroll);
+  if (pedida) actualizar(); else anotarDireccion();
   alEntrar('#/buscar');
 }
 const memoria = new Map();
