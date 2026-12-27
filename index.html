@@ -503,6 +503,17 @@ body:has(.aviso-datos) .piepagina{padding-bottom:104px}
 .hoja .texto h3.titulo-2{font-size:1.02em}
 .hoja .texto [hidden]{display:none}
 @media print{.partes{display:none!important}.hoja .texto [hidden]{display:block!important}}
+.falta-anio{display:block;width:fit-content;max-width:100%;margin-top:12px;padding:10px 14px;background:var(--ambar);color:var(--negro);border-left:4px solid var(--ambar-borde);border-radius:6px;font-size:15px}
+.hoja{scroll-margin-top:92px}
+.ficha .partes{margin:0}
+.ficha>.partes{grid-column:1/-1}
+@media(min-width:1100px){
+  .ficha.con-partes{max-width:1440px;grid-template-columns:232px minmax(0,1fr) 320px}
+  .ficha.con-partes.lectura{max-width:1140px;grid-template-columns:232px minmax(0,1fr)}
+  .ficha>.partes{grid-column:auto;position:sticky;top:92px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;max-height:calc(100vh - 108px);overflow:auto}
+  .ficha>.partes p{flex-basis:auto}
+  .ficha>.partes .opcion{flex:none;white-space:normal;line-height:1.35}
+}
 </style>
 </head>
 <body>
@@ -855,7 +866,7 @@ const desdeAnio = () => state.resumen?.mas_antiguo?.slice(0, 4) || '2015';
 const INFORMADOS = { 2012: 6062, 2013: 6717, 2014: 7194 };
 const incompletos = () => (state.resumen?.por_anio || []).filter((x) => INFORMADOS[x.anio] && x.n < INFORMADOS[x.anio] * 0.99);
 const avisoIncompleto = () => incompletos().map((x) => `${x.anio} está incompleto: hay ${num(x.n)} de ${num(INFORMADOS[x.anio])} dictámenes.`).join(' ');
-const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde ${desdeAnio()}${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.${incompletos().length ? ` Ojo: ${avisoIncompleto()}` : ''}`;
+const coberturaTexto = () => `Busca en dictámenes de la Contraloría desde ${desdeAnio()}${state.resumen?.ultima_descarga ? `, actualizado al ${fcorta(state.resumen.ultima_descarga)}` : ''}.${incompletos().length ? `<strong class="falta-anio">${avisoIncompleto()}</strong>` : ''}`;
 // Dirección del Trabajo vive en Cloudflare. Sin dirección configurada, no aparece.
 const DT_URL = 'https://buscador-dt.daem-galvarino.workers.dev';
 const FUENTES_BUSQUEDA = [['todas', 'Todas'], ['cgr', 'Contraloría'], ['dt', 'Dirección del Trabajo'], ...(LEY_CHILE ? [['bcn', 'Ley Chile']] : [])];
@@ -1234,7 +1245,7 @@ async function cargarResumen() {
   const caja = $('#anios'); if (caja) caja.innerHTML = selectorAnios();
   const ml = $('#ml'); if (ml) ml.innerHTML = materiasHTML();
   const edu = $('#edu'); if (edu) edu.innerHTML = educacionHTML();
-  const cob = $('#cob'); if (cob) cob.textContent = coberturaTexto();
+  const cob = $('#cob'); if (cob) cob.innerHTML = coberturaTexto();
 }
 function refrescarResultados() {
   const l = $('#lst'); if (!l) return;
@@ -1398,6 +1409,8 @@ async function viewDoc(id) {
     localStorage.setItem(claveVoto, b.dataset.voto);
     $('#vt').innerHTML = '<p class="pequeno">Gracias, quedó anotado sin tu nombre.</p>';
   }));
+  const partes = $('.hoja .partes');
+  if (partes) { $('.ficha').prepend(partes); $('.ficha').classList.add('con-partes'); }
   $('#ip').onclick = () => window.print();
   const letra = (paso = 0) => {
     const n = Math.min(26, Math.max(15, (Number(localStorage.getItem('letra')) || 17) + paso));
@@ -1459,6 +1472,7 @@ function textoPorPartes(texto) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.partes button'); if (!b) return;
   $$('.partes button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  if ($('.hoja').getBoundingClientRect().top < 0) $('.hoja').scrollIntoView();
   $$('.hoja .texto [data-linea]').forEach((x) => (x.hidden = Number(x.dataset.linea) < Number(b.dataset.desde) || Number(x.dataset.linea) >= Number(b.dataset.hasta)));
 });
 const listaCorta = (docs) => `<ul>${docs.map((d) => `<li><a href="#/doc/${esc(d.id)}"><b>${esc(d.numero)}</b> ${esc(fcorta(d.fecha))}<span>${esc(entidades(d.descriptores || '').slice(0, 110))}</span></a></li>`).join('')}</ul>`;
