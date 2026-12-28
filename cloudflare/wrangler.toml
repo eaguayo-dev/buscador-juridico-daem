@@ -9,3 +9,6 @@ preview_urls = false
 binding = "DB"
 database_name = "dictamenes-dt"
 database_id = "2edfd974-9d8c-4b84-b88b-465321b9ba7e"
+
+[triggers]
+crons = ["15,35,55 8 * * *"] # hora UTC: entre las 5 y las 6 de la mañana en Chile (verano)

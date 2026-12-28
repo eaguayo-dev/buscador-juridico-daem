@@ -1,6 +1,7 @@
 // Búsqueda de dictámenes de la Dirección del Trabajo. Solo responde a cuentas institucionales:
 // la sesión se comprueba en Supabase con la misma función que usa el resto del buscador.
 import { consultaFTS } from './consulta.js';
+import { actualizar } from './actualizar.js';
 
 const ORIGEN = 'https://buscador-juridico-daem.vercel.app';
 const SUPABASE = 'https://wkbcnkrgvrsgrbjlqscl.supabase.co';
@@ -19,6 +20,10 @@ async function esInstitucional(autorizacion) {
 }
 
 export default {
+  // Revisión nocturna de dictámenes nuevos (los horarios están en wrangler.toml).
+  async scheduled(_evento, env) {
+    console.log(JSON.stringify(await actualizar(env)));
+  },
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (req.method !== 'POST') return responder({ error: 'Método no permitido' }, 405);

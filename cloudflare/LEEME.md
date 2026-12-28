@@ -1,6 +1,7 @@
 # Actualizar los dictámenes de la Dirección del Trabajo
 
-No se actualiza solo. Desde esta carpeta:
+Cada madrugada la función revisa el mes actual y el anterior y guarda lo nuevo (`src/actualizar.js`).
+Para cargar o rehacer años completos, desde esta carpeta:
 
 1. `python3 bajar.py` (con años, por ejemplo `python3 bajar.py 2027`, baja solo esos).
    La primera vez de todos los años tarda unas 3 horas. Deja las páginas en `paginas/`.

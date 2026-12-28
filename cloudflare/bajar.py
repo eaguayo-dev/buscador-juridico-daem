@@ -4,9 +4,6 @@
 import re, sys, time, html, pathlib, urllib.request
 
 BASE = 'https://www.dt.gob.cl/legislacion/1624/'
-# Número de la página de cada año en el sitio de la DT. Para un año nuevo, agregarlo aquí.
-ANIOS = {2027: 195699, 2026: 193891, 2025: 191853, 2024: 188794, 2023: 184682, 2022: 182142,
-         2021: 179229, 2020: 176961, 2019: 172974, 2018: 166905, 2017: 161037, 2016: 157851, 2015: 82250}
 MESES = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split()
 
 
@@ -27,18 +24,26 @@ def enlaces(s):
             for h, t in re.findall(r'<a[^>]+href="([^"]+\.html)"[^>]*>(.*?)</a>', s, re.S)]
 
 
+# El sitio de la DT lista la página de cada año: así entran los antiguos y los que se vayan sumando.
+indice = bajar('w3-channel.html').decode('utf-8', 'replace')
+ANIOS = {int(t): int(h.split('-')[-1].split('.')[0]) for h, t in enlaces(indice)
+         if re.fullmatch(r'(19|20)\d\d', t) and re.fullmatch(r'w3-propertyvalue-\d+\.html', h)}
+if len(ANIOS) < 20:
+    sys.exit('detenido: no se pudo leer la lista de años')
+
 carpeta = pathlib.Path('paginas')
 carpeta.mkdir(exist_ok=True)
 fallos = seguidos = 0
-for anio in [int(a) for a in sys.argv[1:]] or ANIOS:
+for anio in [int(a) for a in sys.argv[1:]] or sorted(ANIOS, reverse=True):
     s = bajar(f'w3-propertyvalue-{ANIOS[anio]}.html').decode('utf-8', 'replace')
     time.sleep(1)
     meses = sorted({h for h, t in enlaces(s)
                     if t.lower() in MESES and re.fullmatch(r'w3-propertyvalue-\d+\.html', h)})
     nombres = set()
-    for mes in meses:
-        p = bajar(mes).decode('utf-8', 'replace')
-        time.sleep(1)
+    # Los años muy antiguos no tienen meses: los documentos están en la página del año.
+    for mes in [None, *meses]:
+        p = s if mes is None else bajar(mes).decode('utf-8', 'replace')
+        time.sleep(0 if mes is None else 1)
         # El nombre viene del sitio y se usa como nombre de archivo: solo se acepta esta forma exacta.
         nombres |= {h for h, t in enlaces(p)
                     if re.fullmatch(r'w3-article-\d+\.html', h) and re.match(r'(ORD|DICT)', t, re.I)}

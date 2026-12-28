@@ -788,7 +788,8 @@ const registrarUso = (tipo, doc = null) => (anotarDia(tipo), sb.rpc('registrar_u
 let relojUso, ultimaContada = '';
 // Qué se busca, sin persona, para mejorar las equivalencias. La cantidad de resultados solo vale sin filtros.
 const anotarBusqueda = (q) => {
-  const filtrada = Object.values(state.sel).some((v) => (Array.isArray(v) ? v.length : v));
+  const { anios, meses, tipos, materias, mios, frase, sin } = state.sel;
+  const filtrada = frase || sin || [anios, meses, tipos, materias, mios].some((l) => l.length);
   sb.rpc('registrar_busqueda', { p_texto: q, p_resultados: filtrada || state.cargando ? null : Number(state.total) }).then(() => {}, () => {});
 };
 function contarBusqueda() {
