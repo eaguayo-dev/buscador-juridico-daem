@@ -1233,8 +1233,8 @@ function cuerpoResultados() {
   const paginas = paginasHTML();
   return `${resumenHTML()}${sugerenciaHTML()}${paginas}<ol class="lista">${state.res.map(fila).join('')}</ol>${paginas}`;
 }
-// La ayuda con IA está apagada. Para volver: IA = true aquí y el secreto IA_ACTIVA=si en Supabase.
-const IA = false;
+// Ayuda con IA, solo cuando la persona la pide. Para apagarla: IA = false y borrar el secreto IA_ACTIVA.
+const IA = true;
 // Ayuda para reescribir la consulta: aparece recién después de buscar.
 function sugerenciaHTML() {
   if (!IA || !state.q) return '';
