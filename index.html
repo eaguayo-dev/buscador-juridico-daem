@@ -655,8 +655,8 @@ const sb = createClient('https://wkbcnkrgvrsgrbjlqscl.supabase.co', 'sb_publisha
 
 const OK = /@(edugalvarino\.cl|galvarinochile\.cl)$/i;
 const FUENTES = { cgr: 'Contraloría', pj: 'Poder Judicial', bcn: 'Ley Chile, BCN', dt: 'Dirección del Trabajo' };
-// Encender cuando la clave esté aprobada y la función "leychile" desplegada.
-const LEY_CHILE = false;
+// La clave está en el secreto BCN_API_KEY y la función "leychile" desplegada.
+const LEY_CHILE = true;
 // Encender para que Claude proponga consultas según lo revisado. Cada pedido tiene un costo pequeño.
 const IDEAS_IA = false;
 const DISPONIBLES = ['cgr', 'dt', ...(LEY_CHILE ? ['bcn'] : [])];
