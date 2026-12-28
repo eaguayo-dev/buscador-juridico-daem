@@ -60,12 +60,21 @@ Deno.serve(async (req) => {
   const { relato, resumir, ideas } = await req.json().catch(() => ({}));
   const clave = Deno.env.get('ANTHROPIC_API_KEY');
   if (!clave) return responder({ error: 'La ayuda con IA todavía no está configurada.' }, 503);
+  // Tope de gasto. Si no se puede leer el acumulado, no se gasta.
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const { data: gasto } = await admin.from('gasto_ia').select('usd,tope').single();
+  if (!gasto) return responder({ error: 'La ayuda con IA no está disponible.' }, 503);
+  if (Number(gasto.usd) >= Number(gasto.tope)) return responder({ error: 'Se alcanzó el tope de gasto de la ayuda con IA. Avisa a Eric.', tope: true }, 429);
+  let costo = 0;
+  const anotar = (usd: number) => (costo += usd, admin.rpc('sumar_gasto_ia', { p_usd: usd }));
+  const quedan = () => Math.max(Number(gasto.tope) - Number(gasto.usd) - costo, 0);
+
   if (ideas !== undefined) {
     const materias = (Array.isArray(ideas) ? ideas : []).filter((x) => typeof x === 'string' && x.trim()).slice(0, 8).map((x) => x.replace(/[<>\n]/g, ' ').slice(0, 60));
     if (!materias.length) return responder({ error: 'Sin materias.' }, 400);
     try {
-      const { ideas: propuestas } = JSON.parse(await conClaude(clave, INSTRUCCION_IDEAS, `Materias: ${materias.join(', ')}`, 400, FORMATO_IDEAS));
-      return responder({ ideas: (propuestas as string[]).map((x) => x.replace(/["“”.,;:*()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean) });
+      const { ideas: propuestas } = JSON.parse(await conClaude(clave, INSTRUCCION_IDEAS, `Materias: ${materias.join(', ')}`, anotar, 400, FORMATO_IDEAS));
+      return responder({ quedan: quedan(), ideas: (propuestas as string[]).map((x) => x.replace(/["“”.,;:*()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean) });
     } catch (e) {
       console.error('claude', String(e).slice(0, 300));
       return responder({ error: 'La IA no respondió.' }, 502);
@@ -92,12 +101,12 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const salida = (await conClaude(clave, instruccion, entrada, resumir !== undefined ? 2_500 : 200, resumir !== undefined ? FORMATO_RESUMEN : undefined)).trim();
+    const salida = (await conClaude(clave, instruccion, entrada, anotar, resumir !== undefined ? 2_500 : 200, resumir !== undefined ? FORMATO_RESUMEN : undefined)).trim();
     if (resumir !== undefined) {
-      if (salida) return responder({ resumen: JSON.parse(salida), recortado });
+      if (salida) return responder({ resumen: JSON.parse(salida), recortado, quedan: quedan() });
     } else {
       const consulta = salida.replace(/["“”.,;:*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
-      if (consulta) return responder({ consulta });
+      if (consulta) return responder({ consulta, quedan: quedan() });
     }
     console.error('claude sin respuesta');
   } catch (e) {
@@ -106,8 +115,10 @@ Deno.serve(async (req) => {
   return responder({ error: 'La IA no respondió. Busca sin ella.' }, 502);
 });
 
+const PRECIO_ENTRADA = 0.1, PRECIO_SALIDA = 0.5;
+
 // El modelo se cambia con el secreto ANTHROPIC_MODEL, sin tocar el código.
-async function conClaude(apiKey: string, instruccion: string, texto: string, maximo: number, formato?: Record<string, unknown>): Promise<string> {
+async function conClaude(apiKey: string, instruccion: string, texto: string, anotar: (usd: number) => PromiseLike<unknown>, maximo: number, formato?: Record<string, unknown>): Promise<string> {
   const claude = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 0 });
   const r = await claude.messages.create({
     model: Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-haiku-5-5',
@@ -119,6 +130,8 @@ async function conClaude(apiKey: string, instruccion: string, texto: string, max
   });
   // Queda en los registros de la función: cuánto costó cada consulta.
   console.log('claude tokens', maximo, `entrada=${r.usage.input_tokens}`, `salida=${r.usage.output_tokens}`);
+  // Dólares por millón de tokens de Haiku 5.5. Si se cambia el modelo, cambiar estos precios.
+  await anotar((r.usage.input_tokens * PRECIO_ENTRADA + r.usage.output_tokens * PRECIO_SALIDA) / 1e6);
   if (r.stop_reason !== 'end_turn') throw new Error(`stop_reason ${r.stop_reason}`);
   return r.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
 }

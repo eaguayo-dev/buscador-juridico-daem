@@ -1235,9 +1235,15 @@ function cuerpoResultados() {
 }
 // Ayuda con IA, solo cuando la persona la pide. Para apagarla: IA = false y borrar el secreto IA_ACTIVA.
 const IA = true;
+// Lo que queda del tope de gasto. Sin saldo se avisa a quien administra.
+const usd = (n) => `US$ ${Number(n).toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const sinSaldo = () => state.saldo && Number(state.saldo.quedan) <= 0;
+const AVISAR = '<a href="mailto:e.aguayo@edugalvarino.cl?subject=Tope%20de%20IA%20alcanzado">Avisa a Eric</a>';
+const saldoHTML = () => (!state.saldo ? '' : sinSaldo() ? `<p class="aviso" role="alert">Se alcanzó el tope de ${usd(state.saldo.tope)} de la ayuda con IA. ${AVISAR}.</p>` : `<p class="pequeno">Ayuda con IA: quedan ${usd(state.saldo.quedan)}.</p>`);
+const anotarSaldo = (data, detalle) => { if (!state.saldo) return; if (data?.quedan !== undefined) state.saldo.quedan = data.quedan; else if (detalle?.tope) state.saldo.quedan = 0; };
 // Ayuda para reescribir la consulta: aparece recién después de buscar.
 function sugerenciaHTML() {
-  if (!IA || !state.q) return '';
+  if (!IA || !state.q || sinSaldo()) return '';
   const x = state.sug?.q === state.q ? state.sug : null;
   if (!x) return `<p class="otras">¿No encuentras lo que buscas? <button type="button" class="enlace" id="ia">Pedir a Claude otras palabras</button></p>`;
   if (x.cargando) return '<p role="status">Preguntando a la IA…</p>';
@@ -1250,6 +1256,7 @@ async function sugerirTerminos() {
   state.sug = { q, cargando: true }; refrescarResultados();
   const { data, error } = await sb.functions.invoke('reescribir', { body: { relato: q } });
   const detalle = error ? await error.context?.json?.().catch(() => null) : null;
+  anotarSaldo(data, detalle);
   if (state.sug?.q !== q) return;
   state.sug = data?.consulta ? { q, consulta: data.consulta } : { q, error: detalle?.error || 'La IA no está disponible.' };
   refrescarResultados();
@@ -1283,16 +1290,17 @@ function resumenHTML() {
   else if (x?.error) cuerpo = `<p role="alert">${esc(x.error)}</p>`;
   else if (x) cuerpo = `<div role="region" aria-label="Resumen de Claude">${fichasHTML(x.texto, lista)}${x.recortado ? '<p class="revisar">De los dictámenes largos, Claude leyó solo el comienzo y el final.</p>' : ''}
     ${Number(state.total) > lista.length ? `<p class="revisar">Resume ${lista.length} de ${num(state.total)} resultados. Los demás están más abajo.</p>` : ''}</div>`;
-  const boton = x && !x.error ? '' : `<button type="button" class="btn chico" id="ri" ${lista.length ? '' : 'disabled'}>Resumir ${lista.length}</button>`;
+  const boton = x && !x.error ? '' : `<button type="button" class="btn chico" id="ri" ${lista.length && !sinSaldo() ? '' : 'disabled'}>Resumir ${lista.length}</button>`;
   return `<section class="ayudante" aria-labelledby="ayt"><h3 id="ayt">Resumen con Claude</h3>
     <p class="aviso">Claude es una inteligencia artificial y puede cometer errores: confirma en la Contraloría. No escribas nombres ni RUT.</p>
-    <div class="elegir">${elegir}${boton}</div>${cuerpo}</section>`;
+    <div class="elegir">${elegir}${boton}</div>${saldoHTML()}${cuerpo}</section>`;
 }
 async function resumir() {
   const clave = claveResumen(), ids = paraResumir().map((r) => r.id);
   state.resumen = { clave, cargando: true }; refrescarResultados();
   const { data, error } = await sb.functions.invoke('reescribir', { body: { relato: state.q, resumir: ids } });
   const detalle = error ? await error.context?.json?.().catch(() => null) : null;
+  anotarSaldo(data, detalle);
   if (state.resumen?.clave !== clave) return;
   state.resumen = data?.resumen ? { clave, texto: data.resumen, recortado: data.recortado } : { clave, error: detalle?.error || 'La IA no está disponible.' };
   refrescarResultados();
@@ -1872,6 +1880,7 @@ async function viewEstado() {
   pintar('e', `<div class="ancho estado">${cabeza}
     <div class="cifras oscuro"><div><b>${num(r.total)}</b><span>dictámenes guardados</span></div><div><b>${esc(fcorta(r.mas_antiguo))}</b><span>el más antiguo</span></div><div><b>${esc(fcorta(r.mas_reciente))}</b><span>el más reciente</span></div><div><b>${num(r.por_revisar)}</b><span>descargas por revisar en los últimos 7 días</span></div></div>
     ${incompletoHTML()}
+    ${state.saldo ? `<section class="panel"><h2>Gasto de la ayuda con IA</h2>${sinSaldo() ? `<p class="aviso" role="alert">Se alcanzó el tope de ${usd(state.saldo.tope)}.</p>` : `<p>Usado ${usd(state.saldo.tope - state.saldo.quedan)} de ${usd(state.saldo.tope)}.</p>`}</section>` : ''}
     ${miActividadHTML()}
     ${usoHTML(uso.data)}
     ${uso.data?.por_dia ? `<section class="panel"><h2>Días de uso del equipo</h2>${calendarioHTML(uso.data.por_dia)}</section>` : ''}
@@ -2178,7 +2187,7 @@ async function iniciar(session) {
   if (!session) cerrarSesion();
   state.session = session;
   // El servidor decide quién ve el estado del sistema; aquí solo se muestra u oculta el menú.
-  if (session) { avisoAcceso = null; state.revisor = (await conCarga('Entrando', sb.rpc('es_revisor'))).data === true; await conCarga('Entrando', cargarMarcas()); }
+  if (session) { avisoAcceso = null; state.revisor = (await conCarga('Entrando', sb.rpc('es_revisor'))).data === true; state.saldo = (await conCarga('Entrando', sb.rpc('saldo_ia'))).data; await conCarga('Entrando', cargarMarcas()); }
   route();
 }
 // La lupa del menú y el logo vuelven al inicio limpio. "Volver a los resultados" sí conserva la búsqueda.
