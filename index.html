@@ -1128,7 +1128,7 @@ const desdeAnio = () => state.resumen?.mas_antiguo?.slice(0, 4) || String(cobert
 const INFORMADOS = { 2012: 6062, 2013: 6717, 2014: 7194 };
 const incompletos = () => (state.resumen?.por_anio || []).filter((x) => INFORMADOS[x.anio] && x.n < INFORMADOS[x.anio] * 0.99);
 const avisoIncompleto = () => incompletos().map((x) => `${x.anio} está incompleto: hay ${num(x.n)} de ${num(INFORMADOS[x.anio])} dictámenes.`).join(' ');
-const coberturaPie = () => `Dictámenes de la Contraloría desde ${desdeAnio()} y de la Dirección del Trabajo desde 2015.${state.resumen?.ultima_descarga ? ` Actualizado al ${fcorta(state.resumen.ultima_descarga)}.` : ''}`;
+const coberturaPie = () => `Dictámenes de la Contraloría desde ${desdeAnio()} y de la Dirección del Trabajo desde 1989.${state.resumen?.ultima_descarga ? ` Actualizado al ${fcorta(state.resumen.ultima_descarga)}.` : ''}`;
 const avisoAnioHTML = () => (incompletos().length ? `<strong class="falta-anio">${avisoIncompleto()}</strong>` : '');
 // El buscador va mostrando ejemplos mientras está vacío y sin usar.
 const EJEMPLOS_CAJA = ['feriado legal docente', 'descuento de remuneraciones por atrasos', 'prórroga de contrata en enero y febrero', 'bonificación por retiro voluntario', 'fuero maternal en contrato a plazo fijo'];
@@ -1203,9 +1203,9 @@ function dtHTML() {
   if (!DT_URL || !state.q || state.fuente === 'cgr' || state.fuente === 'bcn' || (!sola && state.desplaz)) return '';
   if (!x || x.cargando) return '<p class="pequeno" role="status">Buscando en la Dirección del Trabajo…</p>';
   if (x.error) return '<p class="pequeno" role="alert">No se pudo buscar en la Dirección del Trabajo. Contraloría sí está disponible.</p>';
-  if (!x.total) return sola ? '<div class="vacio"><h3>Sin resultados en la Dirección del Trabajo</h3><p>Incluye dictámenes desde 2015.</p></div>' : '';
+  if (!x.total) return sola ? '<div class="vacio"><h3>Sin resultados en la Dirección del Trabajo</h3><p>Incluye dictámenes desde 1989.</p></div>' : '';
   const lista = sola ? x.resultados : x.resultados.slice(0, 3);
-  return `<section class="dt" aria-label="Dirección del Trabajo"><p class="pequeno">Dirección del Trabajo, desde 2015: ${num(x.total)} resultado${x.total === 1 ? '' : 's'}. Los filtros de la izquierda solo aplican a Contraloría.</p>
+  return `<section class="dt" aria-label="Dirección del Trabajo"><p class="pequeno">Dirección del Trabajo, desde 1989: ${num(x.total)} resultado${x.total === 1 ? '' : 's'}. Los filtros de la izquierda solo aplican a Contraloría.</p>
     <ol class="lista">${lista.map(filaDT).join('')}</ol>${x.total > lista.length && !sola ? `<p><button type="button" class="enlace" data-fuente="dt">Ver más de la Dirección del Trabajo</button></p>` : ''}</section>`;
 }
 function falloHTML(texto, detalle) {
