@@ -786,11 +786,16 @@ document.addEventListener('click', (e) => {
 const registrarUso = (tipo, doc = null) => (anotarDia(tipo), sb.rpc('registrar_uso', { p_tipo: tipo, p_doc: doc }).then(() => {}, () => {}));
 // Una búsqueda cuenta cuando queda quieta unos segundos: así no se suma cada letra escrita.
 let relojUso, ultimaContada = '';
+// Qué se busca, sin persona, para mejorar las equivalencias. La cantidad de resultados solo vale sin filtros.
+const anotarBusqueda = (q) => {
+  const filtrada = Object.values(state.sel).some((v) => (Array.isArray(v) ? v.length : v));
+  sb.rpc('registrar_busqueda', { p_texto: q, p_resultados: filtrada || state.cargando ? null : Number(state.total) }).then(() => {}, () => {});
+};
 function contarBusqueda() {
   const q = state.q;
   clearTimeout(relojUso);
   if (!q || q === ultimaContada) return;
-  relojUso = setTimeout(() => { if (state.q === q) { ultimaContada = q; registrarUso('busqueda'); } }, 4000);
+  relojUso = setTimeout(() => { if (state.q === q) { ultimaContada = q; registrarUso('busqueda'); anotarBusqueda(q); } }, 4000);
 }
 
 /* ---------- Estado de la interfaz ---------- */
@@ -1863,6 +1868,11 @@ function usoHTML(u) {
     <div class="hay" style="margin:0 0 16px">${cifra(u.dias_con_uso, 'días con uso')}${cifra(t.busqueda, 'búsquedas')}${cifra(t.abrir, 'dictámenes abiertos')}${cifra(t.sugerencia, 'sugerencias usadas')}${cifra(t.sirve, 'veces que sirvió')}${cifra(t.no_sirve, 'veces que no sirvió')}</div>
     ${u.dictamenes?.length ? `<div class="tabla" tabindex="0" role="region" aria-label="Dictámenes más abiertos"><table><thead><tr><th>Dictamen</th><th>Materias</th><th class="num">Abierto</th><th class="num">Sirvió</th><th class="num">No sirvió</th></tr></thead><tbody>${u.dictamenes.map((d) => `<tr><td><a href="#/doc/${esc(d.id)}">${esc(d.numero)}</a></td><td>${esc(entidades(d.descriptores || '').slice(0, 90))}</td><td class="num">${num(d.abiertos)}</td><td class="num">${num(d.sirve)}</td><td class="num">${num(d.no_sirve)}</td></tr>`).join('')}</tbody></table></div>` : '<p>Todavía no hay dictámenes abiertos en este período.</p>'}</section>`;
 }
+function buscadoHTML(b) {
+  if (!b) return '';
+  const tabla = (titulo, filas, vacio) => `<h3>${titulo}</h3>${filas.length ? `<div class="tabla" tabindex="0" role="region" aria-label="${titulo}"><table><thead><tr><th>Búsqueda</th><th class="num">Veces</th><th class="num">Resultados</th></tr></thead><tbody>${filas.map((x) => `<tr><td><a href="#/buscar?q=${encodeURIComponent(x.texto)}">${esc(x.texto)}</a></td><td class="num">${num(x.veces)}</td><td class="num">${x.resultados == null ? '' : num(x.resultados)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="pequeno">${vacio}</p>`}`;
+  return `<section class="panel"><h2>Lo que se busca en los últimos 90 días</h2>${tabla('Más buscadas', b.mas || [], 'Todavía no hay búsquedas anotadas.')}${tabla('Sin resultados', b.sin_resultados || [], 'Ninguna búsqueda quedó sin resultados.')}</section>`;
+}
 async function viewEstado() {
   const mio = turno;
   document.title = 'Estado del sistema, Buscador jurídico DAEM Galvarino';
@@ -1874,6 +1884,8 @@ async function viewEstado() {
   state.resumen = r;
   const uso = await recordado('uso', 'Leyendo el uso', () => sb.rpc('resumen_uso', { p_dias: 3650 }));
   if (mio !== turno) return;
+  const buscado = await recordado('buscado', 'Leyendo lo buscado', () => sb.rpc('lo_buscado', { p_dias: 90 }));
+  if (mio !== turno) return;
   const verDescargas = Number(localStorage.getItem('descargas')) || 10;
   const porAnio = r.por_anio || [], max = Math.max(...porAnio.map((x) => x.n), 1);
   const est = { al_dia: ['Al día', 'bien'], revisar: ['Revisar', 'aviso'], fallo: ['Falló', 'aviso'], en_curso: ['En curso', ''] };
@@ -1883,6 +1895,7 @@ async function viewEstado() {
     ${state.saldo ? `<section class="panel"><h2>Gasto de la ayuda con IA</h2>${sinSaldo() ? `<p class="aviso" role="alert">Se alcanzó el tope de ${usd(state.saldo.tope)}.</p>` : `<p>Usado ${usd(state.saldo.tope - state.saldo.quedan)} de ${usd(state.saldo.tope)}.</p>`}</section>` : ''}
     ${miActividadHTML()}
     ${usoHTML(uso.data)}
+    ${buscadoHTML(buscado.data)}
     ${uso.data?.por_dia ? `<section class="panel"><h2>Días de uso del equipo</h2>${calendarioHTML(uso.data.por_dia)}</section>` : ''}
     <section class="panel"><h2>Dictámenes por año</h2><ul class="grafico">${porAnio.map((x) => `<li><b>${num(x.n)}</b><i style="height:${(x.n / max) * 78}%"></i><span>${esc(x.anio)}</span></li>`).join('')}</ul></section>
     <section class="panel"><h2>Últimas descargas</h2><div class="cantidad"><span id="cd">Mostrar</span><div class="segmento" role="group" aria-labelledby="cd">${[5, 10, 25, 50].map((n) => `<button type="button" data-descargas="${n}" aria-pressed="${verDescargas === n}">${n}</button>`).join('')}</div></div><div class="tabla" tabindex="0" role="region" aria-label="Últimas descargas"><table><thead><tr><th>Inicio</th><th>Fuente</th><th>Estado</th><th class="num">Esperados</th><th class="num">Guardados</th></tr></thead>
